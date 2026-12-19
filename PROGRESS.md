@@ -11,10 +11,13 @@
 - [x] Vitest setup + unit tests (18), `pnpm db:verify` RLS checks; typecheck, lint, test, build green
 
 ## Phase 2: Home, category, search, filters, product page
-- [ ] Home page sections
-- [ ] Category listing + filters, sorting, pagination
-- [ ] Search with autocomplete + typo tolerance
-- [ ] Product page (gallery, variants, specs, stock, warranty, delivery by pincode, related)
+- [x] Shop details applied (Maruthi Electronics, Thuraiyur): service-area pincodes, one showroom
+- [x] Catalog data layer: `product_listing` view + `browse_products()` RPC, demo fallback when Supabase is not configured
+- [x] Home page sections (hero, featured, banners, departments, showroom CTA)
+- [x] Department + category listing with filters (brand, price, rating, specs, material, size, stock), sorting, pagination
+- [x] Search page + header autocomplete, typo tolerant (pg_trgm in DB, trigram TS in demo)
+- [x] Product page (gallery, variants, spec table, stock, warranty, delivery date by pincode, store pickup, related, JSON-LD)
+- [x] 33 unit tests, DB browse checks; typecheck, lint, build green
 
 ## Phase 3: Auth, cart, wishlist, compare
 - [ ] Email sign-in, address book

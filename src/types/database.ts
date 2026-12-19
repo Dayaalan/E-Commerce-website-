@@ -404,6 +404,13 @@ export type Database = {
             foreignKeyName: "order_items_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
+            referencedRelation: "product_listing";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
           },
@@ -578,6 +585,13 @@ export type Database = {
             foreignKeyName: "product_images_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
+            referencedRelation: "product_listing";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_images_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
           },
@@ -635,6 +649,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "product_listing";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "product_variants_product_id_fkey";
             columns: ["product_id"];
@@ -885,6 +906,13 @@ export type Database = {
             foreignKeyName: "reviews_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
+            referencedRelation: "product_listing";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
           },
@@ -1040,6 +1068,13 @@ export type Database = {
             foreignKeyName: "store_visits_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
+            referencedRelation: "product_listing";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "store_visits_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
           },
@@ -1117,6 +1152,13 @@ export type Database = {
             foreignKeyName: "wishlist_items_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
+            referencedRelation: "product_listing";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wishlist_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
             referencedRelation: "products";
             referencedColumns: ["id"];
           },
@@ -1124,9 +1166,46 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      product_listing: {
+        Row: {
+          brand_name: string;
+          brand_slug: string;
+          category_name: string;
+          category_slug: string;
+          created_at: string;
+          default_sku: string;
+          department: Database["public"]["Enums"]["department"];
+          depth_cm: number | null;
+          energy_star_rating: number | null;
+          has_360: boolean;
+          height_cm: number | null;
+          id: string;
+          image_alt: string | null;
+          image_url: string | null;
+          is_demo: boolean;
+          is_featured: boolean;
+          is_large_item: boolean;
+          material: string | null;
+          min_price_paise: number | null;
+          mrp_paise: number | null;
+          name: string;
+          price_paise: number;
+          rating_avg: number;
+          rating_count: number;
+          slug: string;
+          specs: NonNullable<Json>;
+          summary: string;
+          total_stock: number | null;
+          variant_count: number;
+          warranty_months: number;
+          width_cm: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
+      browse_products: { Args: { p: Json }; Returns: Json };
       decrement_stock: { Args: { items: Json }; Returns: undefined };
       immutable_unaccent: { Args: { "": string }; Returns: string };
       increment_stock: { Args: { items: Json }; Returns: undefined };

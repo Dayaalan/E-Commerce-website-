@@ -112,4 +112,25 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- Catalog browse (phase 2)
+set role anon;
+do $$
+declare r jsonb;
+begin
+  if (select count(*) from public.product_listing) <> 40 then raise exception 'listing view count'; end if;
+  r := public.browse_products('{"category":"televisions","sort":"price-asc"}');
+  if (r->>'total')::int <> 3 then raise exception 'category filter: %', r->>'total'; end if;
+  if (r->'items'->0->>'price_paise')::bigint > (r->'items'->1->>'price_paise')::bigint then raise exception 'price sort'; end if;
+  r := public.browse_products('{"category":"televisions","specs":{"Panel":["QLED","OLED"]}}');
+  if (r->>'total')::int <> 2 then raise exception 'spec filter: %', r->>'total'; end if;
+  r := public.browse_products('{"q":"frige","limit":3}');
+  if (r->>'total')::int = 0 or jsonb_array_length(r->'items') > 3 then raise exception 'search browse'; end if;
+  if (r->'items'->0->>'category_slug') <> 'refrigerators' then raise exception 'search relevance: %', r->'items'->0->>'slug'; end if;
+  r := public.browse_products('{"department":"furniture","materials":["Fabric"],"max_width":250}');
+  if (r->>'total')::int <> 1 then raise exception 'material+width: %', r->>'total'; end if;
+  r := public.browse_products('{"brands":["voltix"],"min_price":2000000,"max_price":5000000,"limit":2,"offset":0}');
+  if jsonb_array_length(r->'items') > 2 then raise exception 'limit'; end if;
+end $$;
+reset role;
+
 do $$ begin raise notice 'ALL DB CHECKS PASSED'; end $$;

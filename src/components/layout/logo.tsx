@@ -12,7 +12,7 @@ export function Logo({ className }: { className?: string }) {
       </svg>
       <span className="flex flex-col leading-none">
         <span className="font-display text-[1.05rem] font-bold tracking-tight text-ink">{shop.shortName}</span>
-        <span className="mt-0.5 text-[0.65rem] font-medium tracking-[0.14em] text-muted uppercase">Home & Electronics</span>
+        <span className="mt-0.5 text-[0.65rem] font-medium tracking-[0.14em] text-muted uppercase">{shop.logoSubline}</span>
       </span>
     </Link>
   );
