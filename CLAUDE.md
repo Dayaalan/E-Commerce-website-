@@ -30,6 +30,8 @@ Shop details live in `src/config/shop.ts` (placeholders until the owner fills th
 - No 3D or heavy motion in cart/checkout. Respect `prefers-reduced-motion`.
 - Request-time reads (cookies, session) go inside `<Suspense>`; catalog reads use `'use cache'` + `cacheLife`.
 - Sample data is flagged `is_demo = true`. Never invent customer reviews.
+- Catalog reads only via `@/lib/catalog` (cached, `CATALOG_TAG`); it falls back to the demo catalog when Supabase env is missing.
+- Browse/filter params: parse with `parseBrowseParams`, serialise with `browseQueryToParams` (`@/lib/validation/browse`).
 - Next.js 16 renamed middleware to `src/proxy.ts`. Check `node_modules/next/dist/docs/` before using unfamiliar APIs.
 
 ## Layout
@@ -49,5 +51,6 @@ tests/              Vitest unit tests; e2e/ (Playwright) from phase 8
 - `pnpm typecheck` / `pnpm lint` / `pnpm test`
 - `pnpm check` runs typecheck, lint, test (run `pnpm build` after)
 - `pnpm seed:generate` regenerates `supabase/seed.sql`
+- `pnpm db:types:local` regenerates `src/types/database.ts` from migrations (local Postgres + Docker)
 - `pnpm db:verify` applies migrations + seed to a throwaway local Postgres (needs `psql`/`pg_ctl`)
 - Supabase: `pnpm exec supabase link --project-ref <ref>` then `pnpm exec supabase db push` and run `seed.sql` in the SQL editor

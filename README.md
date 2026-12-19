@@ -1,4 +1,4 @@
-# Meridian Home & Electronics (e-commerce)
+# Maruthi Electronics (e-commerce)
 
 Production-grade storefront for an Indian electronics, home appliance and furniture shop.
 Next.js 16 · TypeScript · Tailwind v4 · Supabase · Razorpay (test) · Vitest · Playwright.

@@ -14,7 +14,8 @@
     "seed:generate": "tsx scripts/generate-seed.ts",
     "placeholders:generate": "tsx scripts/generate-placeholders.ts",
     "db:verify": "bash scripts/db-verify.sh",
-    "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts && prettier --print-width 120 --write src/types/database.ts"
+    "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts && prettier --print-width 120 --write src/types/database.ts",
+    "db:types:local": "bash scripts/db-types-local.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",

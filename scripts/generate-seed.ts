@@ -2,18 +2,13 @@
  * Generates supabase/seed.sql from scripts/seed-data.ts.
  * Run: pnpm seed:generate
  */
-import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  banners, brands, brandSchema, categories, categorySchema, coupons, pincodes, products, productSchema, stores,
+  banners, brands, brandSchema, categories, categorySchema, coupons, pincodes, products, productSchema, seedUuid, stores,
 } from "./seed-data";
 
-/** Deterministic UUID (v4-shaped) so re-running the seed is idempotent. */
-export function seedUuid(key: string): string {
-  const h = createHash("sha256").update(`meridian-seed:${key}`).digest("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
+export { seedUuid };
 
 const q = (value: string | null | undefined): string =>
   value === null || value === undefined ? "null" : `'${value.replace(/'/g, "''")}'`;
@@ -71,7 +66,7 @@ export function buildSeedSql(): string {
         `insert into public.product_variants (id, product_id, sku, name, attributes, price_paise, mrp_paise, stock, is_default, sort_order) values (${q(seedUuid(`variant:${variant.sku}`))}, ${q(pid)}, ${q(variant.sku)}, ${q(variant.name)}, ${json(variant.attributes)}, ${paise(variant.price)}, ${variant.mrp ? paise(variant.mrp) : "null"}, ${variant.stock}, ${i === 0}, ${i}) on conflict (sku) do update set price_paise = excluded.price_paise, mrp_paise = excluded.mrp_paise, stock = excluded.stock;`,
       );
       for (const [s, store] of stores.entries()) {
-        const qty = Math.max(0, Math.floor(variant.stock / (s + 2)) - (i % 2));
+        const qty = Math.max(0, Math.floor(variant.stock / (s + 2)) - (i % 2)); // demo split of stock held in the showroom
         out.push(
           `insert into public.store_stock (store_id, variant_id, quantity) values (${q(seedUuid(`store:${store.slug}`))}, ${q(seedUuid(`variant:${variant.sku}`))}, ${qty}) on conflict (store_id, variant_id) do update set quantity = excluded.quantity;`,
         );
@@ -86,15 +81,18 @@ export function buildSeedSql(): string {
   // Stores must exist before store_stock; emit them at the top of the product section.
   const storeSql = stores.map(
     (s) =>
-      `insert into public.stores (id, slug, name, address, pincode, phone, hours, lat, lng) values (${q(seedUuid(`store:${s.slug}`))}, ${q(s.slug)}, ${q(s.name)}, ${q(s.address)}, ${q(s.pincode)}, ${q(s.phone)}, ${q(s.hours)}, ${s.lat}, ${s.lng}) on conflict (slug) do nothing;`,
+      `insert into public.stores (id, slug, name, address, pincode, phone, hours, lat, lng) values (${q(seedUuid(`store:${s.slug}`))}, ${q(s.slug)}, ${q(s.name)}, ${q(s.address)}, ${q(s.pincode)}, ${q(s.phone)}, ${q(s.hours)}, ${s.lat}, ${s.lng}) on conflict (slug) do update set name = excluded.name, address = excluded.address, pincode = excluded.pincode, phone = excluded.phone, hours = excluded.hours, lat = excluded.lat, lng = excluded.lng;`,
   );
   const firstProduct = out.findIndex((line) => line.startsWith("insert into public.products"));
   out.splice(firstProduct, 0, ...storeSql, "");
 
-  for (const [pin, area] of pincodes) {
-    const sameCityFast = ["600017", "600042", "600020", "600028", "600006"].includes(pin);
+  out.push(
+    `delete from public.serviceable_pincodes where pincode not in (${pincodes.map(([pin]) => q(pin)).join(", ")});`,
+    `delete from public.stores where slug not in (${stores.map((s) => q(s.slug)).join(", ")});`,
+  );
+  for (const [pin, area, city, days, largeDays] of pincodes) {
     out.push(
-      `insert into public.serviceable_pincodes (pincode, area, city, delivery_days, large_item_days, cod_available, shipping_paise) values (${q(pin)}, ${q(area)}, 'Chennai', ${sameCityFast ? 1 : 2}, ${sameCityFast ? 2 : 4}, true, 0) on conflict (pincode) do nothing;`,
+      `insert into public.serviceable_pincodes (pincode, area, city, delivery_days, large_item_days, cod_available, shipping_paise) values (${q(pin)}, ${q(area)}, ${q(city)}, ${days}, ${largeDays}, true, 0) on conflict (pincode) do update set area = excluded.area, city = excluded.city, delivery_days = excluded.delivery_days, large_item_days = excluded.large_item_days;`,
     );
   }
   out.push("");

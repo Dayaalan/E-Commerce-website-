@@ -4,7 +4,7 @@ Defaults picked without asking. Change any of them by editing the referenced fil
 
 | # | Decision | Why |
 |---|----------|-----|
-| 1 | Shop name "Meridian Home & Electronics", city Chennai, sample Chennai pincodes, placeholder phone `+91 90000 00000`. All in `src/config/shop.ts`. | Shop details were left blank. |
+| 1 | Shop is Maruthi Electronics, Thuraiyur (set by owner). Phone, WhatsApp, GSTIN and email remain placeholders in `src/config/shop.ts`. Service area seeded as Thuraiyur taluk, Musiri and Tiruchirappalli pincodes (India Post directory), one showroom. GST state code fixed to 33 (it had the pincode). | Owner filled name/city/address; the rest still blank. |
 | 2 | 40 sample products with **fictional brands** (Voltix, Frostline, Aurelia, etc.), all `is_demo = true`. | Avoid attributing invented specs and prices to real brands' real models. |
 | 3 | Money stored as integer paise; prices are GST-inclusive with per-product `gst_rate` and `hsn_code`. | No float rounding errors; matches Indian retail (MRP inclusive of taxes). |
 | 4 | No seeded reviews or ratings. Ratings come only from verified buyers. | Rule: never invent customer reviews. |
@@ -24,3 +24,10 @@ Defaults picked without asking. Change any of them by editing the referenced fil
 | 18 | DB types in `src/types/database.ts` are generated (`pnpm db:types` once linked to Supabase). | Typed queries without hand-written models. |
 | 19 | `pnpm db:verify` tests migrations, seed idempotency and RLS on a throwaway local Postgres with a minimal auth stub (`supabase/tests/`). | Proves RLS before any hosted project exists. |
 | 20 | Water heaters live under "Water Purifiers & Heaters" (slug `water-purifiers`). | Keeps the category list short. |
+| 21 | Catalog reads go through `src/lib/catalog` (`CatalogSource`): Supabase when keys exist, otherwise an in-memory demo built from `scripts/seed-data.ts`. | Site builds, previews and tests run with no keys; same data either way. |
+| 22 | Filtering/sorting/pagination runs in Postgres via one `browse_products(jsonb)` RPC over a `security_invoker` view. Facets are counted in TS over the category/search scope. | One round trip, no PostgREST quoting issues with spec keys; facet scope is small. |
+| 23 | Filter state lives in the URL (`brand`, `min`/`max` in rupees, `spec=Key:Value`, `width`, `rating`, `stock`, `sort`, `page`), validated with Zod. | Shareable, back-button friendly, works without JS for chips and pagination. |
+| 24 | Variant selection is client state on a fully static product page (no `?v=`), so product pages prerender. | Fast LCP; per-variant URLs can come later if SEO needs them. |
+| 25 | Delivery date = business days (Mon to Sat) from the pincode table, +1 day after 6pm IST. | Simple, honest estimate; tested. |
+| 26 | Rating filter is hidden until verified reviews exist. "Add to cart" is visible but disabled until phase 3. | No fake ratings; no dead-end clicks. |
+| 27 | `pnpm db:types:local` regenerates DB types from migrations using local Postgres + Docker. | Works before/without linking a Supabase project. |

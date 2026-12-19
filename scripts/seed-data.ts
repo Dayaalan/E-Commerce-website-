@@ -3,8 +3,15 @@
  * Prices are GST-inclusive rupees here and converted to paise by the generator.
  * MRP is only set where it represents a genuine printed MRP (honest pricing).
  */
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { categories as catalogCategories } from "../src/config/categories";
+
+/** Deterministic UUID (v4-shaped) so re-running the seed is idempotent. */
+export function seedUuid(key: string): string {
+  const h = createHash("sha256").update(`meridian-seed:${key}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 
 export const departmentSchema = z.enum(["electronics", "appliances", "furniture"]);
 
@@ -489,17 +496,18 @@ export const products: SeedProduct[] = [
 ];
 
 export const stores = [
-  { slug: "t-nagar", name: "T. Nagar Showroom", address: "12 Example Road, T. Nagar, Chennai", pincode: "600017", phone: "+91 90000 00001", hours: "10am to 9pm, all days", lat: 13.0418, lng: 80.2341 },
-  { slug: "velachery", name: "Velachery Showroom", address: "45 Sample Main Road, Velachery, Chennai", pincode: "600042", phone: "+91 90000 00002", hours: "10am to 9pm, all days", lat: 12.9791, lng: 80.2209 },
+  { slug: "thuraiyur", name: "Thuraiyur Showroom", address: "Thuraiyur Main Road, Thuraiyur", pincode: "621010", phone: "+91 90000 00000", hours: "Mon to Sat 10am to 9pm, Sun 11am to 7pm", lat: 11.1456, lng: 78.5987 },
 ];
 
-/** Chennai pincodes (PLACEHOLDER service area). */
+/** Service area: [pincode, area, city, deliveryDays, largeItemDays]. Source: India Post directory. */
 export const pincodes = [
-  ["600001", "George Town"], ["600004", "Mylapore"], ["600006", "Nungambakkam"], ["600010", "Kilpauk"],
-  ["600017", "T. Nagar"], ["600018", "Teynampet"], ["600020", "Adyar"], ["600024", "Kodambakkam"],
-  ["600028", "R.A. Puram"], ["600032", "Guindy"], ["600040", "Anna Nagar"], ["600041", "Thiruvanmiyur"],
-  ["600042", "Velachery"], ["600078", "K.K. Nagar"], ["600083", "Ashok Nagar"], ["600090", "Besant Nagar"],
-  ["600096", "Perungudi"], ["600097", "Thoraipakkam"], ["600100", "Medavakkam"], ["600119", "Sholinganallur"],
+  ["621010", "Thuraiyur", "Thuraiyur", 1, 1],
+  ["621011", "Uppiliyapuram", "Thuraiyur", 1, 2],
+  ["621012", "Vyrichettipalayam", "Thuraiyur", 1, 2],
+  ["621014", "Pagalavadi", "Thuraiyur", 1, 2],
+  ["621211", "Musiri", "Musiri", 2, 3],
+  ["621006", "Pulivalam", "Musiri", 2, 3],
+  ["620001", "Tiruchirappalli", "Tiruchirappalli", 2, 3],
 ] as const;
 
 export const coupons = [
@@ -508,6 +516,6 @@ export const coupons = [
 ] as const;
 
 export const banners = [
-  { title: "Make room for better", subtitle: "Furniture and appliances, delivered and installed across Chennai.", image: "/images/banners/living-room.svg", alt: "A bright living room with a sofa and a television", href: "/c/sofas", cta: "Shop living room" },
+  { title: "Make room for better", subtitle: "Furniture and appliances, delivered and installed across Thuraiyur and Trichy.", image: "/images/banners/living-room.svg", alt: "A bright living room with a sofa and a television", href: "/c/sofas", cta: "Shop living room" },
   { title: "Cool, quietly", subtitle: "5 star inverter ACs with free standard installation.", image: "/images/banners/cooling.svg", alt: "An air conditioner above a window", href: "/c/air-conditioners", cta: "Shop ACs" },
 ] as const;

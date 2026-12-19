@@ -14,7 +14,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/90 backdrop-blur-md supports-[backdrop-filter]:bg-surface/80">
       <div className="hidden bg-primary-deep text-white sm:block">
         <p className="container-page flex h-8 items-center justify-between text-xs">
-          <span>Free delivery and installation across {shop.city}</span>
+          <span>Free delivery and installation across {shop.serviceArea}</span>
           <a href={`tel:${shop.phone.replace(/\s/g, "")}`} className="font-medium hover:underline">
             Call {shop.phone}
           </a>
