@@ -113,6 +113,13 @@ export async function getSummaries(ids: string[]) {
 }
 
 /** Live variant data for pricing. Short cache: stock and price must be fresh for the cart. */
+export async function getReviews(productId: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+  return source().reviews(productId);
+}
+
 export async function getVariants(ids: string[]) {
   "use cache";
   cacheLife("seconds");

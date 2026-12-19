@@ -29,3 +29,18 @@ export function formatDeliveryDate(isoDate: string): string {
   const d = new Date(`${isoDate}T00:00:00Z`);
   return new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d);
 }
+
+export const DELIVERY_SLOTS = ["10am to 1pm", "1pm to 5pm", "5pm to 8pm"] as const;
+export type DeliverySlot = (typeof DELIVERY_SLOTS)[number];
+
+/** The earliest delivery date and the next business days after it (Mon to Sat). */
+export function deliveryDateOptions(now: Date, businessDays: number, count = 4): string[] {
+  const first = estimateDeliveryDate(now, businessDays);
+  const out = [first];
+  const d = new Date(`${first}T00:00:00Z`);
+  while (out.length < count) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0) out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}

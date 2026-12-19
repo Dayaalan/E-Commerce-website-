@@ -347,6 +347,7 @@ export type Database = {
       };
       order_items: {
         Row: {
+          discount_paise: number;
           gst_rate: number;
           hsn_code: string;
           id: string;
@@ -363,6 +364,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          discount_paise?: number;
           gst_rate: number;
           hsn_code: string;
           id?: string;
@@ -378,6 +380,7 @@ export type Database = {
           warranty_months?: number;
         };
         Update: {
+          discount_paise?: number;
           gst_rate?: number;
           hsn_code?: string;
           id?: string;
@@ -425,10 +428,12 @@ export type Database = {
       };
       orders: {
         Row: {
+          cancel_reason: string | null;
           cancelled_at: string | null;
           coupon_code: string | null;
           coupon_id: string | null;
           created_at: string;
+          delivered_at: string | null;
           delivery_date: string | null;
           delivery_slot: string | null;
           discount_paise: number;
@@ -437,9 +442,11 @@ export type Database = {
           invoice_number: string | null;
           notes: string | null;
           order_number: string;
+          paid_at: string | null;
           payment_method: Database["public"]["Enums"]["payment_method"];
           payment_status: Database["public"]["Enums"]["payment_status"];
           pickup_store_id: string | null;
+          place_of_supply: string | null;
           razorpay_order_id: string | null;
           razorpay_payment_id: string | null;
           shipping_address: Json | null;
@@ -453,10 +460,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          cancel_reason?: string | null;
           cancelled_at?: string | null;
           coupon_code?: string | null;
           coupon_id?: string | null;
           created_at?: string;
+          delivered_at?: string | null;
           delivery_date?: string | null;
           delivery_slot?: string | null;
           discount_paise?: number;
@@ -465,9 +474,11 @@ export type Database = {
           invoice_number?: string | null;
           notes?: string | null;
           order_number?: string;
+          paid_at?: string | null;
           payment_method: Database["public"]["Enums"]["payment_method"];
           payment_status?: Database["public"]["Enums"]["payment_status"];
           pickup_store_id?: string | null;
+          place_of_supply?: string | null;
           razorpay_order_id?: string | null;
           razorpay_payment_id?: string | null;
           shipping_address?: Json | null;
@@ -480,10 +491,12 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          cancel_reason?: string | null;
           cancelled_at?: string | null;
           coupon_code?: string | null;
           coupon_id?: string | null;
           created_at?: string;
+          delivered_at?: string | null;
           delivery_date?: string | null;
           delivery_slot?: string | null;
           discount_paise?: number;
@@ -492,9 +505,11 @@ export type Database = {
           invoice_number?: string | null;
           notes?: string | null;
           order_number?: string;
+          paid_at?: string | null;
           payment_method?: Database["public"]["Enums"]["payment_method"];
           payment_status?: Database["public"]["Enums"]["payment_status"];
           pickup_store_id?: string | null;
+          place_of_supply?: string | null;
           razorpay_order_id?: string | null;
           razorpay_payment_id?: string | null;
           shipping_address?: Json | null;
@@ -1205,11 +1220,21 @@ export type Database = {
       };
     };
     Functions: {
+      assign_invoice_number: { Args: { p_order_id: string }; Returns: undefined };
       browse_products: { Args: { p: Json }; Returns: Json };
+      cancel_order: { Args: { p_order_id: string; p_reason: string }; Returns: Json };
+      confirm_payment: {
+        Args: { p_amount: number; p_payment_id: string; p_razorpay_order_id: string };
+        Returns: string;
+      };
       decrement_stock: { Args: { items: Json }; Returns: undefined };
+      expire_pending_orders: { Args: { p_minutes?: number }; Returns: number };
+      financial_year: { Args: { ts: string }; Returns: string };
       immutable_unaccent: { Args: { "": string }; Returns: string };
       increment_stock: { Args: { items: Json }; Returns: undefined };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      mark_refunded: { Args: { p_order_id: string }; Returns: undefined };
+      place_order: { Args: { p: Json }; Returns: Json };
       search_products: {
         Args: { max_results?: number; q: string };
         Returns: {
@@ -1219,6 +1244,7 @@ export type Database = {
           slug: string;
         }[];
       };
+      set_razorpay_order: { Args: { p_order_id: string; p_razorpay_order_id: string }; Returns: undefined };
     };
     Enums: {
       coupon_type: "percent" | "flat";

@@ -118,6 +118,15 @@ export interface Facets {
   hasRatings: boolean;
 }
 
+export interface Review {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  authorName: string;
+  createdAt: string;
+}
+
 export interface PincodeInfo {
   pincode: string;
   area: string;

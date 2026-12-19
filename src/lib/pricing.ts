@@ -114,11 +114,16 @@ export function allocateDiscount(lineTotals: number[], discountPaise: number): n
   return floored;
 }
 
+/** GST on delivery charges (SAC 9968, 18%). */
+export const SHIPPING_GST_RATE = 18;
+
 export function computeTotals(lines: PricedLine[], discountPaise = 0, shippingPaise = 0): Totals {
   const subtotal = lines.reduce((n, l) => n + l.lineTotalPaise, 0);
   const discount = Math.min(discountPaise, subtotal);
   const shares = allocateDiscount(lines.map((l) => l.lineTotalPaise), discount);
-  const tax = lines.reduce((n, l, i) => n + splitInclusiveGst(l.lineTotalPaise - shares[i]!, l.info.gstRate).tax, 0);
+  const tax =
+    lines.reduce((n, l, i) => n + splitInclusiveGst(l.lineTotalPaise - shares[i]!, l.info.gstRate).tax, 0) +
+    splitInclusiveGst(shippingPaise, SHIPPING_GST_RATE).tax;
   return {
     subtotalPaise: subtotal,
     discountPaise: discount,

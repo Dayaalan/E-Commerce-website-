@@ -22,6 +22,8 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error;
   }
 
-  const target = new URL(ok ? next : `/sign-in?error=link&next=${encodeURIComponent(next)}`, url.origin);
-  return NextResponse.redirect(target);
+  // Relative Location keeps the host the visitor used (and the session cookie that was just set on it).
+  const target = ok ? next : `/sign-in?error=link&next=${encodeURIComponent(next)}`;
+  const res = new NextResponse(null, { status: 303, headers: { location: target } });
+  return res;
 }

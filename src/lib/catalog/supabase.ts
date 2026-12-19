@@ -151,6 +151,17 @@ export function createSupabaseSource(client: Client): CatalogSource {
         };
       });
     },
+    async reviews(productId) {
+      const { data, error } = await client
+        .from("reviews")
+        .select("id, rating, title, body, author_name, created_at")
+        .eq("product_id", productId)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw new Error(`reviews query failed: ${error.message}`);
+      return data.map((r) => ({ id: r.id, rating: r.rating, title: r.title, body: r.body, authorName: r.author_name, createdAt: r.created_at }));
+    },
     async banners() {
       const { data, error } = await client.from("banners").select("*").order("sort_order").limit(6);
       if (error) throw new Error(`banners query failed: ${error.message}`);

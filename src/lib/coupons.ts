@@ -38,6 +38,11 @@ export async function countUserRedemptions(code: string, userId: string | null):
   const admin = createAdminClient();
   const { data: coupon } = await admin.from("coupons").select("id").eq("code", code).maybeSingle();
   if (!coupon) return 0;
-  const { count } = await admin.from("coupon_redemptions").select("*", { count: "exact", head: true }).eq("coupon_id", coupon.id).eq("user_id", userId);
+  const { count } = await admin
+    .from("coupon_redemptions")
+    .select("order_id, orders!inner(status)", { count: "exact", head: true })
+    .eq("coupon_id", coupon.id)
+    .eq("user_id", userId)
+    .neq("orders.status", "cancelled");
   return count ?? 0;
 }

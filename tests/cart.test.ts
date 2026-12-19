@@ -111,7 +111,7 @@ describe("allocateDiscount / computeTotals", () => {
     expect(t).toMatchObject({ subtotalPaise: 11800, totalPaise: 11800, taxPaise: 1800, itemCount: 1 });
     const d = computeTotals(lines, 1180, 4900);
     expect(d.totalPaise).toBe(11800 - 1180 + 4900);
-    expect(d.taxPaise).toBe(1620);
+    expect(d.taxPaise).toBe(1620 + 747); // items + GST on delivery charges
   });
 });
 
