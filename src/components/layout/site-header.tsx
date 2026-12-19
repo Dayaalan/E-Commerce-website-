@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Heart, ShoppingBag, User } from "lucide-react";
+import { User } from "lucide-react";
+import { CartLink, WishlistLink } from "@/components/shop/header-links";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { SearchForm } from "./search-form";
@@ -28,12 +29,8 @@ export function SiteHeader() {
           <Link href="/account" className={iconLink} aria-label="Account">
             <User className="size-5" aria-hidden="true" />
           </Link>
-          <Link href="/wishlist" className={iconLink} aria-label="Wishlist">
-            <Heart className="size-5" aria-hidden="true" />
-          </Link>
-          <Link href="/cart" className={iconLink} aria-label="Cart">
-            <ShoppingBag className="size-5" aria-hidden="true" />
-          </Link>
+          <WishlistLink />
+          <CartLink />
         </nav>
       </div>
       <div className="container-page pb-3 md:hidden">

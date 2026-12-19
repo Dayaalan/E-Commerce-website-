@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SkipLink } from "@/components/layout/skip-link";
+import { StoreSync } from "@/components/store-sync";
+import { CompareTray } from "@/components/shop/compare-tray";
 import { shop } from "@/config/shop";
 import "./globals.css";
 
@@ -37,6 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        <CompareTray />
+        <StoreSync />
       </body>
     </html>
   );

@@ -12,6 +12,7 @@ import { Rating } from "@/components/product/rating";
 import { ProductGrid } from "@/components/product/product-grid";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Badge } from "@/components/ui/badge";
+import { RecentlyViewed, RecordView } from "@/components/shop/recently-viewed";
 
 export async function generateStaticParams() {
   const slugs = await getProductSlugs();
@@ -103,6 +104,9 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           <ProductGrid products={related} />
         </section>
       )}
+
+      <RecentlyViewed excludeId={product.id} />
+      <RecordView productId={product.id} />
 
       <JsonLd
         data={{

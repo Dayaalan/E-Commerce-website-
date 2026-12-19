@@ -146,3 +146,24 @@ export interface Banner {
   href: string;
   ctaLabel: string;
 }
+
+/** Everything needed to price and display one cart line. Money in paise. */
+export interface VariantInfo {
+  variantId: string;
+  sku: string;
+  variantName: string;
+  pricePaise: number;
+  mrpPaise: number | null;
+  stock: number;
+  productId: string;
+  productSlug: string;
+  productName: string;
+  brandName: string;
+  categorySlug: string;
+  department: Department;
+  imageUrl: string | null;
+  imageAlt: string | null;
+  gstRate: number;
+  isLargeItem: boolean;
+  variantCount: number;
+}

@@ -31,3 +31,10 @@ Defaults picked without asking. Change any of them by editing the referenced fil
 | 25 | Delivery date = business days (Mon to Sat) from the pincode table, +1 day after 6pm IST. | Simple, honest estimate; tested. |
 | 26 | Rating filter is hidden until verified reviews exist. "Add to cart" is visible but disabled until phase 3. | No fake ratings; no dead-end clicks. |
 | 27 | `pnpm db:types:local` regenerates DB types from migrations using local Postgres + Docker. | Works before/without linking a Supabase project. |
+| 28 | Sign-in is passwordless email magic link (Supabase OTP); `/auth/confirm` accepts both PKCE `code` and `token_hash`. Redirect targets pass through `safeNext()`. | No password storage; works with default and custom email templates; no open redirects. |
+| 29 | Supabase's built-in email sender is used (a few emails per hour on the free plan). | Free, no card. Add free SMTP (e.g. Brevo/Resend free tier) later if volume grows. |
+| 30 | Guest cart, wishlist, compare and recently viewed live in localStorage (Zustand persist). On sign-in, cart and wishlist merge with the server copy (per variant, larger quantity wins; idempotent). Compare and recently viewed stay on the device. | Works for guests; repeated syncs never double items. |
+| 31 | The client only sends variant ids and quantities. Prices, stock clamping, coupon checks and GST split are computed on the server (`priceCart`, `src/lib/pricing.ts`). | Security rule: server-only pricing. |
+| 32 | Coupons are read with the service-role client on the server (RLS hides them from shoppers); demo coupons are used when Supabase is missing. Only one coupon per order. | Codes can't be listed by the public. |
+| 33 | "Proceed to checkout" is shown but disabled until phase 4. | No dead-end clicks. |
+| 34 | Address book: max 10 addresses, exactly one default (partial unique index); the first address becomes the default. | Simple checkout prefill. |

@@ -112,6 +112,45 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- Cart, wishlist and address book (phase 3)
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000001', false);
+insert into public.carts (user_id) values ('00000000-0000-4000-a000-000000000001');
+insert into public.cart_items (cart_id, variant_id, quantity)
+  values ((select id from public.carts), (select id from public.product_variants where sku = 'FRL-SOLO190'), 2);
+insert into public.wishlist_items (user_id, product_id)
+  values ('00000000-0000-4000-a000-000000000001', (select product_id from public.product_variants where sku = 'FRL-SOLO190'));
+update public.addresses set is_default = true;
+do $$ begin
+  insert into public.addresses (user_id, full_name, phone, line1, city, state, pincode, is_default)
+    values ('00000000-0000-4000-a000-000000000001', 'Test Buyer', '9000000000', '2 Test Street', 'Chennai', 'Tamil Nadu', '600017', true);
+  raise exception 'two default addresses allowed';
+exception when unique_violation then null;
+end $$;
+do $$ begin
+  insert into public.coupons (code, type, value) values ('HACKER100', 'percent', 100);
+  raise exception 'buyer created coupon';
+exception when insufficient_privilege then null;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000002', false);
+do $$
+declare buyer_cart uuid;
+begin
+  if (select count(*) from public.carts) <> 0 then raise exception 'other user sees cart'; end if;
+  if (select count(*) from public.cart_items) <> 0 then raise exception 'other user sees cart items'; end if;
+  if (select count(*) from public.wishlist_items) <> 0 then raise exception 'other user sees wishlist'; end if;
+  reset role;
+  buyer_cart := (select id from public.carts where user_id = '00000000-0000-4000-a000-000000000001');
+  set role authenticated;
+  begin
+    insert into public.cart_items (cart_id, variant_id, quantity)
+      values (buyer_cart, (select id from public.product_variants where sku = 'FRL-SOLO190'), 1);
+    raise exception 'added to another user''s cart';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
 -- Catalog browse (phase 2)
 set role anon;
 do $$

@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Price } from "./price";
 import { Rating } from "./rating";
 import { StockStatus } from "./stock-status";
+import { WishlistButton } from "@/components/shop/wishlist-button";
+import { CompareButton } from "@/components/shop/compare-button";
 
 export function ProductCard({ product, priority = false }: { product: ProductSummary; priority?: boolean }) {
   return (
@@ -20,6 +22,7 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
             priority={priority}
           />
         ) : null}
+        <WishlistButton productId={product.id} productName={product.name} className="absolute top-3 right-3 z-10" />
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           {product.has360 && <Badge variant="primary">360° view</Badge>}
           {product.isDemo && <Badge variant="demo">Demo</Badge>}
@@ -37,6 +40,7 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
           <Price pricePaise={product.pricePaise} mrpPaise={product.mrpPaise} fromPrice={product.variantCount > 1 && product.minPricePaise < product.pricePaise} size="sm" />
           <StockStatus stock={product.totalStock} className="text-xs" />
         </div>
+        <CompareButton productId={product.id} categorySlug={product.categorySlug} compact className="self-start text-xs" />
       </div>
     </article>
   );

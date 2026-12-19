@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getPublicSupabaseEnv } from "@/lib/env";
 
+const PROTECTED = ["/account", "/admin"];
+
 /** Refreshes the Supabase auth session cookie on each matched request. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -21,6 +23,15 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Validates the JWT and triggers a refresh if needed. Do not remove.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // Optimistic gate for signed-in areas. Pages and actions still verify on the server.
+  const path = request.nextUrl.pathname;
+  if (!data?.claims && PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/sign-in";
+    url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
+    return NextResponse.redirect(url);
+  }
   return response;
 }

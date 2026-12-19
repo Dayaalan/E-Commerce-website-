@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { MessageCircle, ShieldCheck, Store } from "lucide-react";
+import { AddToCartButton } from "@/components/shop/add-to-cart-button";
+import { WishlistButton } from "@/components/shop/wishlist-button";
+import { CompareButton } from "@/components/shop/compare-button";
 import type { ProductDetail } from "@/lib/catalog/types";
 import { Button } from "@/components/ui/button";
 import { Price } from "./price";
@@ -54,15 +57,18 @@ export function BuyBox({ product }: { product: ProductDetail }) {
 
       <StockStatus stock={variant.stock} />
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button size="lg" className="flex-1" disabled title="Cart opens in the next update">
-          <ShoppingBag /> Add to cart
-        </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <AddToCartButton variantId={variant.id} stock={variant.stock} />
         <Button size="lg" variant="secondary" asChild>
           <a href={whatsappUrl(enquiry)} target="_blank" rel="noopener noreferrer">
             <MessageCircle /> Ask on WhatsApp
           </a>
         </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <WishlistButton productId={product.id} productName={product.name} withLabel />
+        <CompareButton productId={product.id} categorySlug={product.categorySlug} />
       </div>
 
       <DeliveryCheck largeItem={product.isLargeItem} />
