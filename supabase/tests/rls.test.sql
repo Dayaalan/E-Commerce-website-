@@ -1,0 +1,115 @@
+-- RLS and function smoke tests. Run by scripts/db-verify.sh after migrations + seed.
+\set ON_ERROR_STOP on
+do $$ begin raise notice 'products: %', (select count(*) from public.products); end $$;
+do $$ begin
+  if (select count(*) from public.products) <> 40 then raise exception 'expected 40 products'; end if;
+  if exists (select 1 from pg_tables where schemaname = 'public' and not rowsecurity) then
+    raise exception 'table without RLS: %', (select string_agg(tablename, ',') from pg_tables where schemaname = 'public' and not rowsecurity);
+  end if;
+end $$;
+
+-- Users
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-a000-000000000001', 'buyer@example.com'),
+  ('00000000-0000-4000-a000-000000000002', 'other@example.com'),
+  ('00000000-0000-4000-a000-000000000003', 'admin@example.com');
+update public.profiles set role = 'admin' where id = '00000000-0000-4000-a000-000000000003';
+
+-- Anonymous: can read catalog, not coupons
+set role anon;
+do $$ begin
+  if (select count(*) from public.products) <> 40 then raise exception 'anon cannot read products'; end if;
+  if (select count(*) from public.coupons) <> 0 then raise exception 'anon can read coupons'; end if;
+  if (select count(*) from public.search_products('frige')) = 0 then raise exception 'typo search failed'; end if;
+  if (select count(*) from public.search_products('washing machine')) = 0 then raise exception 'fts search failed'; end if;
+end $$;
+do $$ begin
+  perform public.decrement_stock('[]'::jsonb);
+  raise exception 'anon could call decrement_stock';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
+-- Buyer: cannot escalate role, can manage own address
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000001', false);
+do $$ begin
+  update public.profiles set role = 'admin' where id = '00000000-0000-4000-a000-000000000001';
+  raise exception 'role escalation allowed';
+exception when insufficient_privilege then null;
+end $$;
+update public.profiles set full_name = 'Test Buyer' where id = '00000000-0000-4000-a000-000000000001';
+insert into public.addresses (user_id, full_name, phone, line1, city, state, pincode)
+  values ('00000000-0000-4000-a000-000000000001', 'Test Buyer', '9000000000', '1 Test Street', 'Chennai', 'Tamil Nadu', '600017');
+do $$ begin
+  insert into public.addresses (user_id, full_name, phone, line1, city, state, pincode)
+    values ('00000000-0000-4000-a000-000000000002', 'Mallory', '9000000000', '1 Test Street', 'Chennai', 'Tamil Nadu', '600017');
+  raise exception 'inserted address for another user';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  if public.is_admin() then raise exception 'buyer is admin'; end if;
+end $$;
+reset role;
+
+-- Server creates an order (service role), decrements stock atomically
+set role service_role;
+do $$
+declare
+  vid uuid := (select id from public.product_variants where sku = 'FRL-SOLO190');
+  pid uuid := (select product_id from public.product_variants where sku = 'FRL-SOLO190');
+  oid uuid;
+  before int := (select stock from public.product_variants where sku = 'FRL-SOLO190');
+begin
+  perform public.decrement_stock(jsonb_build_array(jsonb_build_object('variant_id', vid, 'quantity', 2)));
+  if (select stock from public.product_variants where id = vid) <> before - 2 then raise exception 'stock not decremented'; end if;
+  begin
+    perform public.decrement_stock(jsonb_build_array(jsonb_build_object('variant_id', vid, 'quantity', 9999)));
+    raise exception 'oversell allowed';
+  exception when raise_exception then
+    if sqlerrm not like 'insufficient_stock:%' then raise; end if;
+  end;
+  insert into public.orders (id, user_id, payment_method, status, payment_status, shipping_address, subtotal_paise, total_paise)
+    values ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000001', 'cod', 'delivered', 'paid', '{}'::jsonb, 1649000, 1649000)
+    returning id into oid;
+  insert into public.order_items (id, order_id, product_id, variant_id, product_name, variant_name, sku, hsn_code, gst_rate, unit_price_paise, quantity, line_total_paise)
+    values ('00000000-0000-4000-c000-000000000001', oid, pid, vid, 'Fridge', 'Standard', 'FRL-SOLO190', '8418', 18, 1649000, 1, 1649000);
+end $$;
+reset role;
+
+-- Other user cannot see buyer's order or review a product they did not buy
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000002', false);
+do $$ begin
+  if (select count(*) from public.orders) <> 0 then raise exception 'other user sees order'; end if;
+  if (select count(*) from public.addresses) <> 0 then raise exception 'other user sees address'; end if;
+  insert into public.reviews (product_id, user_id, order_item_id, rating)
+    values ((select product_id from public.product_variants where sku = 'FRL-SOLO190'), '00000000-0000-4000-a000-000000000002', '00000000-0000-4000-c000-000000000001', 5);
+  raise exception 'unverified review allowed';
+exception when insufficient_privilege then null;
+end $$;
+
+-- Verified buyer can review; rating aggregates; cannot self-publish after moderation
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000001', false);
+insert into public.reviews (product_id, user_id, order_item_id, rating, title)
+  values ((select product_id from public.product_variants where sku = 'FRL-SOLO190'), '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-c000-000000000001', 4, 'Good');
+do $$ begin
+  if (select rating_count from public.products where slug = 'frostline-solo-190l-single-door') <> 1 then raise exception 'rating not aggregated'; end if;
+  if (select count(*) from public.orders) <> 1 then raise exception 'buyer cannot see own order'; end if;
+end $$;
+
+-- Admin can read coupons and moderate
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000003', false);
+do $$ begin
+  if (select count(*) from public.coupons) <> 2 then raise exception 'admin cannot read coupons'; end if;
+end $$;
+update public.reviews set is_published = false where order_item_id = '00000000-0000-4000-c000-000000000001';
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000001', false);
+do $$ begin
+  update public.reviews set is_published = true where order_item_id = '00000000-0000-4000-c000-000000000001';
+  raise exception 'buyer re-published moderated review';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
+do $$ begin raise notice 'ALL DB CHECKS PASSED'; end $$;
