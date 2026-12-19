@@ -1,4 +1,4 @@
-import type { Banner, BrowseQuery, BrowseResult, Facets, PincodeInfo, ProductDetail } from "./types";
+import type { Banner, BrowseQuery, BrowseResult, Facets, PincodeInfo, ProductDetail, ProductSummary, VariantInfo } from "./types";
 
 /** Scope used for facet counts: category/department/search only, ignoring other filters. */
 export type FacetScope = Omit<BrowseQuery, "page" | "pageSize">;
@@ -11,4 +11,8 @@ export interface CatalogSource {
   slugs(): Promise<string[]>;
   pincode(pin: string): Promise<PincodeInfo | null>;
   banners(): Promise<Banner[]>;
+  /** Active products by id, in no particular order. */
+  summaries(ids: string[]): Promise<ProductSummary[]>;
+  /** Variants of active products by variant id. */
+  variants(ids: string[]): Promise<VariantInfo[]>;
 }

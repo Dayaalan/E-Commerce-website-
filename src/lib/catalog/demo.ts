@@ -3,7 +3,7 @@ import { banners, brands, pincodes, products, productSchema, seedUuid, stores } 
 import { categories, type CategoryConfig, type Department } from "@/config/categories";
 import { applyBrowse, computeFacets } from "./browse";
 import type { CatalogSource } from "./source";
-import type { PincodeInfo, ProductDetail, ProductSummary } from "./types";
+import type { PincodeInfo, ProductDetail, ProductSummary, VariantInfo } from "./types";
 
 /**
  * Demo catalog built from scripts/seed-data.ts. Used when Supabase is not configured,
@@ -108,6 +108,26 @@ export const demoSource: CatalogSource = {
     if (!row) return null;
     const [pincode, area, city, deliveryDays, largeItemDays] = row;
     return { pincode, area, city, deliveryDays, largeItemDays, codAvailable: true, shippingPaise: 0 } satisfies PincodeInfo;
+  },
+  async summaries(ids) {
+    const set = new Set(ids);
+    return summaries.filter((p) => set.has(p.id));
+  },
+  async variants(ids) {
+    const set = new Set(ids);
+    const out: VariantInfo[] = [];
+    for (const d of details) {
+      for (const v of d.variants) {
+        if (!set.has(v.id)) continue;
+        out.push({
+          variantId: v.id, sku: v.sku, variantName: v.name, pricePaise: v.pricePaise, mrpPaise: v.mrpPaise, stock: v.stock,
+          productId: d.id, productSlug: d.slug, productName: d.name, brandName: d.brandName, categorySlug: d.categorySlug,
+          department: d.department, imageUrl: d.images[0]?.url ?? null, imageAlt: d.images[0]?.alt ?? null,
+          gstRate: d.gstRate, isLargeItem: d.isLargeItem, variantCount: d.variants.length,
+        });
+      }
+    }
+    return out;
   },
   async banners() {
     return banners.map((b, i) => ({ id: seedUuid(`banner:${i}`), title: b.title, subtitle: b.subtitle, imageUrl: b.image, imageAlt: b.alt, href: b.href, ctaLabel: b.cta }));

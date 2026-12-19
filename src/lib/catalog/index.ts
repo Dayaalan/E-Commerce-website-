@@ -101,3 +101,21 @@ export async function getBanners() {
   cacheTag(CATALOG_TAG, "banners");
   return source().banners();
 }
+
+/** Product summaries by id, returned in the order of `ids` (missing/inactive ids are dropped). */
+export async function getSummaries(ids: string[]) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  const rows = await source().summaries(ids);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return ids.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+}
+
+/** Live variant data for pricing. Short cache: stock and price must be fresh for the cart. */
+export async function getVariants(ids: string[]) {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(CATALOG_TAG);
+  return source().variants(ids);
+}

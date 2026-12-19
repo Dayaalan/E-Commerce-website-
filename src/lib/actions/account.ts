@@ -1,0 +1,93 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth";
+import { addressSchema, profileSchema, type AddressInput } from "@/lib/validation/account";
+
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
+const fail = (message: string): ActionResult => ({ ok: false, message });
+
+async function session() {
+  const user = await getUser();
+  if (!user) return null;
+  return { user, supabase: await createClient() };
+}
+
+export async function updateProfile(input: z.input<typeof profileSchema>): Promise<ActionResult> {
+  const s = await session();
+  if (!s) return fail("Please sign in again.");
+  const parsed = profileSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the details");
+  const { error } = await s.supabase
+    .from("profiles")
+    .update({ full_name: parsed.data.fullName, phone: parsed.data.phone || null })
+    .eq("id", s.user.id);
+  if (error) return fail("Couldn't save your details. Please try again.");
+  revalidatePath("/account");
+  return { ok: true };
+}
+
+export async function saveAddress(input: AddressInput): Promise<ActionResult> {
+  const s = await session();
+  if (!s) return fail("Please sign in again.");
+  const parsed = addressSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the address");
+  const a = parsed.data;
+
+  const { count } = await s.supabase.from("addresses").select("id", { count: "exact", head: true });
+  if (!a.id && (count ?? 0) >= 10) return fail("You can save up to 10 addresses.");
+  // First address is always the default.
+  const makeDefault = a.isDefault || (count ?? 0) === 0;
+  if (makeDefault) {
+    await s.supabase.from("addresses").update({ is_default: false }).eq("user_id", s.user.id).eq("is_default", true);
+  }
+  const row = {
+    user_id: s.user.id,
+    label: a.label,
+    full_name: a.fullName,
+    phone: a.phone,
+    line1: a.line1,
+    line2: a.line2 || null,
+    landmark: a.landmark || null,
+    city: a.city,
+    state: a.state,
+    pincode: a.pincode,
+    is_default: makeDefault,
+  };
+  const { error } = a.id
+    ? await s.supabase.from("addresses").update(row).eq("id", a.id)
+    : await s.supabase.from("addresses").insert(row);
+  if (error) return fail("Couldn't save the address. Please try again.");
+  revalidatePath("/account");
+  return { ok: true };
+}
+
+const idSchema = z.uuid();
+
+export async function deleteAddress(id: string): Promise<ActionResult> {
+  const s = await session();
+  if (!s) return fail("Please sign in again.");
+  if (!idSchema.safeParse(id).success) return fail("Unknown address");
+  const { data: removed, error } = await s.supabase.from("addresses").delete().eq("id", id).select("is_default").maybeSingle();
+  if (error) return fail("Couldn't delete the address.");
+  if (removed?.is_default) {
+    const { data: next } = await s.supabase.from("addresses").select("id").order("created_at").limit(1).maybeSingle();
+    if (next) await s.supabase.from("addresses").update({ is_default: true }).eq("id", next.id);
+  }
+  revalidatePath("/account");
+  return { ok: true };
+}
+
+export async function setDefaultAddress(id: string): Promise<ActionResult> {
+  const s = await session();
+  if (!s) return fail("Please sign in again.");
+  if (!idSchema.safeParse(id).success) return fail("Unknown address");
+  await s.supabase.from("addresses").update({ is_default: false }).eq("user_id", s.user.id).eq("is_default", true);
+  const { error } = await s.supabase.from("addresses").update({ is_default: true }).eq("id", id);
+  if (error) return fail("Couldn't update the default address.");
+  revalidatePath("/account");
+  return { ok: true };
+}

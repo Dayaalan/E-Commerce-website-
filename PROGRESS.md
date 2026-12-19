@@ -20,9 +20,10 @@
 - [x] 33 unit tests, DB browse checks; typecheck, lint, build green
 
 ## Phase 3: Auth, cart, wishlist, compare
-- [ ] Email sign-in, address book
-- [ ] Guest cart (Zustand) + merge on login
-- [ ] Wishlist, compare, recently viewed, coupons
+- [x] Email sign-in (magic link, `/auth/confirm`), `/account` with profile + address book (RHF + Zod), protected routes
+- [x] Guest cart (Zustand, localStorage) + merge into server cart on login; server-side pricing, stock clamping, coupons
+- [x] Wishlist (synced when signed in), compare (up to 4, differences toggle), recently viewed
+- [x] 46 unit tests, DB checks for cart/wishlist/address RLS; typecheck, lint, build green
 
 ## Phase 4: Checkout, payments, orders, invoice
 - [ ] Checkout (address, slot, Razorpay test / COD), confirmation

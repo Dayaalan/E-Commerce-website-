@@ -32,6 +32,8 @@ Shop details live in `src/config/shop.ts` (placeholders until the owner fills th
 - Sample data is flagged `is_demo = true`. Never invent customer reviews.
 - Catalog reads only via `@/lib/catalog` (cached, `CATALOG_TAG`); it falls back to the demo catalog when Supabase env is missing.
 - Browse/filter params: parse with `parseBrowseParams`, serialise with `browseQueryToParams` (`@/lib/validation/browse`).
+- Auth: `getUser()` / `requireUser()` / `requireAdmin()` from `@/lib/auth` (inside `<Suspense>`). Mutations are server actions in `src/lib/actions/`.
+- Cart/wishlist/compare stores are in `src/stores/` (persist with `skipHydration`, rehydrated by `<StoreSync/>`). Never trust client prices: price via `priceCart()`.
 - Next.js 16 renamed middleware to `src/proxy.ts`. Check `node_modules/next/dist/docs/` before using unfamiliar APIs.
 
 ## Layout

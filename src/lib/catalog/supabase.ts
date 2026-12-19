@@ -2,7 +2,7 @@ import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
 import { computeFacets, mapListingRow } from "./browse";
 import type { CatalogSource } from "./source";
-import type { BrowseQuery, ProductDetail } from "./types";
+import type { BrowseQuery, ProductDetail, VariantInfo } from "./types";
 
 type Client = NonNullable<ReturnType<typeof createPublicClient>>;
 
@@ -123,6 +123,33 @@ export function createSupabaseSource(client: Client): CatalogSource {
         codAvailable: data.cod_available,
         shippingPaise: Number(data.shipping_paise),
       };
+    },
+    async summaries(ids) {
+      if (ids.length === 0) return [];
+      const { data, error } = await client.from("product_listing").select("*").in("id", ids);
+      if (error) throw new Error(`summaries query failed: ${error.message}`);
+      return data.map((r) => mapListingRow(r as Record<string, unknown>));
+    },
+    async variants(ids) {
+      if (ids.length === 0) return [];
+      const { data, error } = await client
+        .from("product_variants")
+        .select("id, sku, name, price_paise, mrp_paise, stock, product:products!inner(id, slug, name, gst_rate, is_large_item, is_active, brand:brands(name), category:categories(slug, department), images:product_images(url, alt, sort_order), variants:product_variants(count))")
+        .in("id", ids)
+        .eq("product.is_active", true);
+      if (error) throw new Error(`variants query failed: ${error.message}`);
+      return data.map((v) => {
+        const p = v.product;
+        const img = [...p.images].sort((a, b) => a.sort_order - b.sort_order)[0];
+        return {
+          variantId: v.id, sku: v.sku, variantName: v.name, pricePaise: Number(v.price_paise),
+          mrpPaise: v.mrp_paise === null ? null : Number(v.mrp_paise), stock: v.stock,
+          productId: p.id, productSlug: p.slug, productName: p.name, brandName: p.brand?.name ?? "",
+          categorySlug: p.category?.slug ?? "", department: (p.category?.department ?? "electronics") as VariantInfo["department"],
+          imageUrl: img?.url ?? null, imageAlt: img?.alt ?? null, gstRate: Number(p.gst_rate), isLargeItem: p.is_large_item,
+          variantCount: Number((p.variants as unknown as { count: number }[])[0]?.count ?? 1),
+        };
+      });
     },
     async banners() {
       const { data, error } = await client.from("banners").select("*").order("sort_order").limit(6);
