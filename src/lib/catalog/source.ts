@@ -1,4 +1,4 @@
-import type { Banner, BrowseQuery, BrowseResult, Facets, PincodeInfo, ProductDetail, ProductSummary, VariantInfo } from "./types";
+import type { Review, Banner, BrowseQuery, BrowseResult, Facets, PincodeInfo, ProductDetail, ProductSummary, VariantInfo } from "./types";
 
 /** Scope used for facet counts: category/department/search only, ignoring other filters. */
 export type FacetScope = Omit<BrowseQuery, "page" | "pageSize">;
@@ -15,4 +15,6 @@ export interface CatalogSource {
   summaries(ids: string[]): Promise<ProductSummary[]>;
   /** Variants of active products by variant id. */
   variants(ids: string[]): Promise<VariantInfo[]>;
+  /** Published verified-buyer reviews, newest first. */
+  reviews(productId: string): Promise<Review[]>;
 }

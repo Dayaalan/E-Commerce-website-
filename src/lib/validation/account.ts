@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STATE_NAMES } from "@/config/gst-states";
 
 export const emailSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase().max(254),
@@ -31,7 +32,7 @@ export const addressSchema = z.object({
   line2: z.string().trim().max(200).optional().default(""),
   landmark: z.string().trim().max(120).optional().default(""),
   city: z.string().trim().min(2, "Enter the town or city").max(80),
-  state: z.string().trim().min(2, "Enter the state").max(80),
+  state: z.enum(STATE_NAMES, "Choose a state"),
   pincode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit pincode"),
   isDefault: z.boolean().default(false),
 });

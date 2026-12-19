@@ -1,91 +1,17 @@
 "use server";
 
 import { getUser } from "@/lib/auth";
-import { getVariants } from "@/lib/catalog";
-import { countUserRedemptions, findCoupon } from "@/lib/coupons";
-import { computeTotals, evaluateCoupon, priceLines, type LineIssue, type Totals } from "@/lib/pricing";
+import { computeCart, type CartView } from "@/lib/cart-pricing";
 import { createClient } from "@/lib/supabase/server";
-import { cartLinesSchema, couponCodeSchema, type CartLine } from "@/lib/validation/cart";
+import { cartLinesSchema, type CartLine } from "@/lib/validation/cart";
 import { mergeCartLines } from "@/lib/cart-merge";
 
-export interface CartViewLine {
-  variantId: string;
-  quantity: number;
-  stock: number;
-  unitPricePaise: number;
-  mrpPaise: number | null;
-  lineTotalPaise: number;
-  productId: string;
-  productSlug: string;
-  productName: string;
-  variantName: string | null;
-  brandName: string;
-  imageUrl: string | null;
-  imageAlt: string | null;
-  isLargeItem: boolean;
-}
-
-export interface CartView {
-  lines: CartViewLine[];
-  /** Normalised lines the client should store (clamped to stock, unknown items removed). */
-  normalized: CartLine[];
-  issues: LineIssue[];
-  totals: Totals;
-  coupon: { code: string; description: string } | null;
-  couponError: string | null;
-}
+export type { CartView, CartViewLine } from "@/lib/cart-pricing";
 
 /** Prices a cart on the server from variant ids + quantities. The client never supplies prices. */
 export async function priceCart(rawLines: unknown, rawCoupon?: unknown): Promise<CartView> {
-  const parsed = cartLinesSchema.safeParse(rawLines);
-  const lines = parsed.success ? parsed.data : [];
-  const variants = await getVariants([...new Set(lines.map((l) => l.variantId))].sort());
-  const priced = priceLines(lines, variants);
-
-  let couponError: string | null = null;
-  let coupon: CartView["coupon"] = null;
-  let discount = 0;
-  if (rawCoupon) {
-    const code = couponCodeSchema.safeParse(rawCoupon);
-    if (!code.success) {
-      couponError = code.error.issues[0]?.message ?? "Invalid code";
-    } else {
-      const found = await findCoupon(code.data);
-      const user = await getUser();
-      const subtotal = priced.lines.reduce((n, l) => n + l.lineTotalPaise, 0);
-      const result = evaluateCoupon(found, subtotal, new Date(), await countUserRedemptions(code.data, user?.id ?? null));
-      if (result.ok && found) {
-        discount = result.discountPaise;
-        coupon = { code: found.code, description: found.description };
-      } else if (!result.ok) {
-        couponError = result.reason;
-      }
-    }
-  }
-
-  return {
-    lines: priced.lines.map((l) => ({
-      variantId: l.variantId,
-      quantity: l.quantity,
-      stock: l.stock,
-      unitPricePaise: l.unitPricePaise,
-      mrpPaise: l.mrpPaise,
-      lineTotalPaise: l.lineTotalPaise,
-      productId: l.info.productId,
-      productSlug: l.info.productSlug,
-      productName: l.info.productName,
-      variantName: l.info.variantCount > 1 ? l.info.variantName : null,
-      brandName: l.info.brandName,
-      imageUrl: l.info.imageUrl,
-      imageAlt: l.info.imageAlt,
-      isLargeItem: l.info.isLargeItem,
-    })),
-    normalized: priced.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
-    issues: priced.issues,
-    totals: computeTotals(priced.lines, discount),
-    coupon,
-    couponError,
-  };
+  const user = await getUser();
+  return (await computeCart(rawLines, rawCoupon, user?.id ?? null, 0)).view;
 }
 
 /* ---------- Signed-in cart persistence (RLS: owner only) ---------- */

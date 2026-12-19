@@ -8,7 +8,13 @@ import { signOut } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Address } from "@/lib/validation/account";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { formatINR } from "@/lib/money";
+import { ORDER_STATUS_LABEL, statusTone } from "@/lib/order-status";
 import { ProfileForm } from "./profile-form";
+
+const orderDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 import { AddressBook } from "./address-book";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
@@ -27,13 +33,18 @@ async function AccountContent() {
   await connection(); // always per-request, even when Supabase env is missing at build time
   const user = await requireUser("/account");
   const supabase = await createClient();
-  const [{ data: profile }, { data: rows }] = await Promise.all([
+  const [{ data: profile }, { data: rows }, { data: orders }] = await Promise.all([
     supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
     supabase
       .from("addresses")
       .select("id, label, full_name, phone, line1, line2, landmark, city, state, pincode, is_default")
       .order("is_default", { ascending: false })
       .order("created_at"),
+    supabase
+      .from("orders")
+      .select("id, order_number, status, total_paise, created_at, order_items(count)")
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
   const addresses: Address[] = (rows ?? []).map((r) => ({
     id: r.id,
@@ -44,7 +55,7 @@ async function AccountContent() {
     line2: r.line2 ?? "",
     landmark: r.landmark ?? "",
     city: r.city,
-    state: r.state,
+    state: r.state as Address["state"],
     pincode: r.pincode,
     isDefault: r.is_default,
   }));
@@ -73,6 +84,35 @@ async function AccountContent() {
           <AddressBook addresses={addresses} />
         </section>
       </div>
+      <section aria-labelledby="orders-heading" className="mt-10">
+        <h2 id="orders-heading" className="text-lg font-semibold">
+          Your orders
+        </h2>
+        {orders && orders.length > 0 ? (
+          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border">
+            {orders.map((o) => (
+              <li key={o.id}>
+                <Link href={`/account/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-mist sm:px-5">
+                  <span>
+                    <span className="font-semibold">{o.order_number}</span>
+                    <span className="block text-sm text-muted">
+                      {orderDate.format(new Date(o.created_at))} · {o.order_items[0]?.count ?? 0} item{(o.order_items[0]?.count ?? 0) === 1 ? "" : "s"}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <Badge variant={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+                    <span className="tabular font-medium">{formatINR(Number(o.total_paise))}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 rounded-2xl border border-dashed border-border-strong p-8 text-center text-muted">
+            No orders yet. <Link href="/" className="font-medium text-primary hover:underline">Start shopping</Link>
+          </p>
+        )}
+      </section>
     </>
   );
 }

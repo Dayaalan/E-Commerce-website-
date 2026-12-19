@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check, Info } from "lucide-react";
-import { getProduct, getProductSlugs, getRelatedProducts } from "@/lib/catalog";
+import { getProduct, getProductSlugs, getRelatedProducts, getReviews } from "@/lib/catalog";
+import { Reviews } from "@/components/product/reviews";
 import { getDepartment } from "@/config/categories";
 import { shop } from "@/config/shop";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const product = await getProduct((await params).slug);
   if (!product) notFound();
-  const related = await getRelatedProducts(product);
+  const [related, reviews] = await Promise.all([getRelatedProducts(product), getReviews(product.id)]);
   const department = getDepartment(product.department)!;
   const prices = product.variants.map((v) => v.pricePaise / 100);
   const inStock = product.variants.some((v) => v.stock > 0);
@@ -90,11 +91,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           <h2 id="about-heading" className="text-xl font-bold">About this product</h2>
           <p className="mt-4 leading-7 text-ink/85">{product.description}</p>
           <h3 className="mt-8 text-base font-semibold">Reviews</h3>
-          <p className="mt-2 text-sm text-muted">
-            {product.ratingCount > 0
-              ? `${product.ratingCount} reviews from verified buyers.`
-              : "No reviews yet. Only customers who bought this product from us can review it."}
-          </p>
+          <Reviews reviews={reviews} ratingAvg={product.ratingAvg} ratingCount={product.ratingCount} />
         </section>
       </div>
 
@@ -129,6 +126,17 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
           },
           ...(product.ratingCount > 0
             ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.ratingAvg, reviewCount: product.ratingCount } }
+            : {}),
+          ...(reviews.length > 0
+            ? {
+                review: reviews.slice(0, 5).map((r) => ({
+                  "@type": "Review",
+                  reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
+                  author: { "@type": "Person", name: r.authorName },
+                  datePublished: r.createdAt.slice(0, 10),
+                  ...(r.body ? { reviewBody: r.body } : {}),
+                })),
+              }
             : {}),
         }}
       />

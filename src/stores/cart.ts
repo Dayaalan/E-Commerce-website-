@@ -13,6 +13,9 @@ interface CartState {
   lines: CartLine[];
   /** Account this device's cart was last synced with (null = guest cart). */
   syncedUserId: string | null;
+  /** Coupon code the shopper applied (validated on the server every time). */
+  coupon: string | null;
+  setCoupon: (code: string | null) => void;
   add: (variantId: string, quantity?: number, maxStock?: number) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
@@ -27,6 +30,8 @@ export const useCart = create<CartState>()(
     (set) => ({
       lines: [],
       syncedUserId: null,
+      coupon: null,
+      setCoupon: (coupon) => set({ coupon }),
       add: (variantId, quantity = 1, maxStock = MAX_QTY_PER_LINE) =>
         set((s) => {
           const existing = s.lines.find((l) => l.variantId === variantId);
@@ -40,7 +45,7 @@ export const useCart = create<CartState>()(
         set((s) => ({ lines: s.lines.map((l) => (l.variantId === variantId ? { ...l, quantity: clamp(quantity) } : l)) })),
       remove: (variantId) => set((s) => ({ lines: s.lines.filter((l) => l.variantId !== variantId) })),
       replace: (lines, syncedUserId) => set((s) => ({ lines, syncedUserId: syncedUserId === undefined ? s.syncedUserId : syncedUserId })),
-      clear: () => set({ lines: [], syncedUserId: null }),
+      clear: () => set({ lines: [], syncedUserId: null, coupon: null }),
     }),
     { name: "cart-v1", storage: createJSONStorage(() => localStorage), skipHydration: true, version: 1 },
   ),

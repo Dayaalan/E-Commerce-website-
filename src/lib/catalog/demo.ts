@@ -129,6 +129,9 @@ export const demoSource: CatalogSource = {
     }
     return out;
   },
+  async reviews() {
+    return []; // Never invent reviews.
+  },
   async banners() {
     return banners.map((b, i) => ({ id: seedUuid(`banner:${i}`), title: b.title, subtitle: b.subtitle, imageUrl: b.image, imageAlt: b.alt, href: b.href, ctaLabel: b.cta }));
   },

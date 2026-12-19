@@ -26,9 +26,11 @@
 - [x] 46 unit tests, DB checks for cart/wishlist/address RLS; typecheck, lint, build green
 
 ## Phase 4: Checkout, payments, orders, invoice
-- [ ] Checkout (address, slot, Razorpay test / COD), confirmation
-- [ ] Razorpay signature + idempotent webhook, atomic stock
-- [ ] Order tracking, cancel, returns, GST invoice PDF, verified reviews
+- [x] Checkout (address, delivery date + slot, Razorpay test / COD with limits), confirmation
+- [x] `place_order()` RPC: re-checks prices, locks coupon, atomic stock; unpaid online orders release stock after 30 min
+- [x] Razorpay signature check + idempotent webhook (`payment_events`), refunds on cancel
+- [x] Order history + tracking, cancel before dispatch, returns within 7 days, GST invoice PDF (CGST/SGST or IGST), verified-buyer reviews on product pages
+- [x] 58 unit tests, DB order checks; full flow tested on local Supabase (`supabase start`): magic link, COD order, invoice, cancel, webhook replay, review, return
 
 ## Phase 5: Admin
 - [ ] Products, stock, orders, coupons, banners, sales dashboard

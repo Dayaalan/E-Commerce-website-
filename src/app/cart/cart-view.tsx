@@ -25,7 +25,8 @@ export function CartView() {
   const toggleWish = useWishlist((s) => s.toggle);
   const wishIds = useWishlist((s) => s.ids);
   const [data, setData] = useState<CartData | null>(null);
-  const [coupon, setCoupon] = useState<string | null>(null);
+  const coupon = useCart((s) => s.coupon);
+  const setCoupon = useCart((s) => s.setCoupon);
   const [couponInput, setCouponInput] = useState("");
   const [pending, startTransition] = useTransition();
   const key = JSON.stringify(lines);
@@ -160,8 +161,10 @@ export function CartView() {
           <p className="text-xs text-muted">Includes {formatINR(view.totals.taxPaise)} GST. Delivery charges for your pincode are confirmed at checkout.</p>
         </dl>
 
-        <Button size="lg" className="mt-5 w-full" disabled title="Checkout opens in the next update">Proceed to checkout</Button>
-        <p className="mt-2 text-center text-xs text-muted">Checkout with Razorpay or cash on delivery is coming in the next update.</p>
+        <Button size="lg" className="mt-5 w-full" asChild>
+          <Link href="/checkout">Proceed to checkout</Link>
+        </Button>
+        <p className="mt-2 text-center text-xs text-muted">Pay online with Razorpay or choose cash on delivery.</p>
         <Link href="/wishlist" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
           <Heart className="size-4" aria-hidden="true" /> View saved items
         </Link>

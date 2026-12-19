@@ -172,4 +172,91 @@ begin
 end $$;
 reset role;
 
+-- Orders (phase 4): place, totals checks, coupon limits, payment idempotency, cancel restores stock
+set role service_role;
+do $$
+declare
+  vid uuid := (select id from public.product_variants where sku = 'FRL-SOLO190');
+  price bigint := (select price_paise from public.product_variants where sku = 'FRL-SOLO190');
+  before int := (select stock from public.product_variants where sku = 'FRL-SOLO190');
+  base jsonb;
+  r jsonb;
+  oid uuid;
+  st text;
+begin
+  base := jsonb_build_object(
+    'user_id', '00000000-0000-4000-a000-000000000002', 'payment_method', 'razorpay',
+    'shipping_address', '{"fullName":"T","line1":"x","city":"Thuraiyur","state":"Tamil Nadu","pincode":"621010","phone":"9000000000"}'::jsonb,
+    'place_of_supply', '33', 'delivery_date', '2026-12-22', 'delivery_slot', '10am to 1pm',
+    'subtotal_paise', price * 2, 'discount_paise', 50000, 'shipping_paise', 0, 'tax_paise', 0,
+    'total_paise', price * 2 - 50000, 'coupon_code', 'WELCOME500',
+    'items', jsonb_build_array(jsonb_build_object('variant_id', vid, 'quantity', 2, 'unit_price_paise', price, 'discount_paise', 50000)));
+
+  -- Tampered price is rejected
+  begin
+    perform public.place_order(jsonb_set(base, '{items,0,unit_price_paise}', to_jsonb(price - 100)));
+    raise exception 'tampered price accepted';
+  exception when raise_exception then
+    if sqlerrm not like 'price_changed:%' then raise; end if;
+  end;
+  -- Discount without coupon is rejected
+  begin
+    perform public.place_order(base - 'coupon_code');
+    raise exception 'free discount accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'totals_mismatch' then raise; end if;
+  end;
+
+  r := public.place_order(base);
+  oid := (r ->> 'id')::uuid;
+  if r ->> 'status' <> 'pending_payment' then raise exception 'online order status %', r ->> 'status'; end if;
+  if (r ->> 'order_number') not like 'ME-%' then raise exception 'order number %', r ->> 'order_number'; end if;
+  if (select stock from public.product_variants where id = vid) <> before - 2 then raise exception 'stock not held'; end if;
+  if (select used_count from public.coupons where code = 'WELCOME500') <> 1 then raise exception 'coupon not counted'; end if;
+
+  -- Same coupon again for the same user: per-user limit
+  begin
+    perform public.place_order(base);
+    raise exception 'coupon reused';
+  exception when raise_exception then
+    if sqlerrm <> 'coupon_used' then raise; end if;
+  end;
+
+  perform public.set_razorpay_order(oid, 'order_TEST1');
+  if public.confirm_payment('order_TEST1', 'pay_TEST1', 1) <> 'amount_mismatch' then raise exception 'amount not checked'; end if;
+  st := public.confirm_payment('order_TEST1', 'pay_TEST1', price * 2 - 50000);
+  if st <> 'confirmed' then raise exception 'confirm: %', st; end if;
+  if public.confirm_payment('order_TEST1', 'pay_TEST1', price * 2 - 50000) <> 'already_paid' then raise exception 'not idempotent'; end if;
+  if (select invoice_number from public.orders where id = oid) not like 'ME/20__-__/00001' then raise exception 'invoice number'; end if;
+  if (select count(*) from public.order_events where order_id = oid) <> 2 then raise exception 'events not logged'; end if;
+
+  r := public.cancel_order(oid, 'Changed my mind');
+  if (r ->> 'refund_paise')::bigint <> price * 2 - 50000 or r ->> 'refund_payment_id' <> 'pay_TEST1' then raise exception 'refund info %', r; end if;
+  if (select stock from public.product_variants where id = vid) <> before then raise exception 'stock not restored'; end if;
+  if (select used_count from public.coupons where code = 'WELCOME500') <> 0 then raise exception 'coupon not released'; end if;
+  if (public.cancel_order(oid, 'again') ->> 'already')::boolean is not true then raise exception 'cancel not idempotent'; end if;
+
+  -- COD order is confirmed with an invoice; stale unpaid orders expire
+  r := public.place_order(jsonb_set(base - 'coupon_code', '{payment_method}', '"cod"') || jsonb_build_object('discount_paise', 0, 'total_paise', price,
+         'items', jsonb_build_array(jsonb_build_object('variant_id', vid, 'quantity', 1, 'unit_price_paise', price))) || jsonb_build_object('subtotal_paise', price));
+  if r ->> 'status' <> 'confirmed' then raise exception 'cod status'; end if;
+  r := public.place_order(jsonb_set(base - 'coupon_code', '{payment_method}', '"razorpay"') || jsonb_build_object('discount_paise', 0, 'total_paise', price, 'subtotal_paise', price,
+         'items', jsonb_build_array(jsonb_build_object('variant_id', vid, 'quantity', 1, 'unit_price_paise', price))));
+  update public.orders set created_at = now() - interval '2 hours' where id = (r ->> 'id')::uuid;
+  if public.expire_pending_orders(30) <> 1 then raise exception 'stale order not expired'; end if;
+  if (select stock from public.product_variants where id = vid) <> before - 1 then raise exception 'expired hold not released'; end if;
+end $$;
+reset role;
+
+-- Buyer can read own order lines but cannot place orders directly
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000002', false);
+do $$ begin
+  if (select count(*) from public.orders) <> 3 then raise exception 'buyer order visibility: %', (select count(*) from public.orders); end if;
+  perform public.place_order('{}'::jsonb);
+  raise exception 'client called place_order';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
 do $$ begin raise notice 'ALL DB CHECKS PASSED'; end $$;

@@ -7,6 +7,7 @@ import { getUser } from "@/lib/auth";
 import { addressSchema, profileSchema, type AddressInput } from "@/lib/validation/account";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
+export type SaveAddressResult = { ok: true; id: string } | { ok: false; message: string };
 
 const fail = (message: string): ActionResult => ({ ok: false, message });
 
@@ -30,7 +31,8 @@ export async function updateProfile(input: z.input<typeof profileSchema>): Promi
   return { ok: true };
 }
 
-export async function saveAddress(input: AddressInput): Promise<ActionResult> {
+export async function saveAddress(input: AddressInput): Promise<SaveAddressResult> {
+  const fail = (message: string) => ({ ok: false as const, message });
   const s = await session();
   if (!s) return fail("Please sign in again.");
   const parsed = addressSchema.safeParse(input);
@@ -57,12 +59,12 @@ export async function saveAddress(input: AddressInput): Promise<ActionResult> {
     pincode: a.pincode,
     is_default: makeDefault,
   };
-  const { error } = a.id
-    ? await s.supabase.from("addresses").update(row).eq("id", a.id)
-    : await s.supabase.from("addresses").insert(row);
-  if (error) return fail("Couldn't save the address. Please try again.");
+  const { data, error } = a.id
+    ? await s.supabase.from("addresses").update(row).eq("id", a.id).select("id").single()
+    : await s.supabase.from("addresses").insert(row).select("id").single();
+  if (error || !data) return fail("Couldn't save the address. Please try again.");
   revalidatePath("/account");
-  return { ok: true };
+  return { ok: true, id: data.id };
 }
 
 const idSchema = z.uuid();

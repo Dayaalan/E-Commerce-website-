@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getPublicSupabaseEnv } from "@/lib/env";
 
-const PROTECTED = ["/account", "/admin"];
+const PROTECTED = ["/account", "/admin", "/checkout"];
 
 /** Refreshes the Supabase auth session cookie on each matched request. */
 export async function updateSession(request: NextRequest) {
