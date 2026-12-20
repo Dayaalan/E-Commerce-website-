@@ -563,6 +563,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_history: {
+        Row: {
+          id: number;
+          mrp_paise: number | null;
+          price_paise: number;
+          recorded_at: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          mrp_paise?: number | null;
+          price_paise: number;
+          recorded_at?: string;
+          variant_id: string;
+        };
+        Update: {
+          id?: never;
+          mrp_paise?: number | null;
+          price_paise?: number;
+          recorded_at?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_history_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_images: {
         Row: {
           alt: string;
@@ -1046,6 +1079,7 @@ export type Database = {
       store_visits: {
         Row: {
           created_at: string;
+          handled_at: string | null;
           id: string;
           name: string;
           note: string | null;
@@ -1058,6 +1092,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          handled_at?: string | null;
           id?: string;
           name: string;
           note?: string | null;
@@ -1069,6 +1104,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          handled_at?: string | null;
           id?: string;
           name?: string;
           note?: string | null;
@@ -1233,6 +1269,7 @@ export type Database = {
         Returns: string;
       };
       decrement_stock: { Args: { items: Json }; Returns: undefined };
+      decrement_store_stock: { Args: { items: Json; p_store_id: string }; Returns: undefined };
       expire_pending_orders: { Args: { p_minutes?: number }; Returns: number };
       financial_year: { Args: { ts: string }; Returns: string };
       immutable_unaccent: { Args: { "": string }; Returns: string };
@@ -1240,7 +1277,10 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_refunded: { Args: { p_order_id: string }; Returns: undefined };
       order_next_statuses: {
-        Args: { p_status: Database["public"]["Enums"]["order_status"] };
+        Args: {
+          p_fulfilment?: Database["public"]["Enums"]["fulfilment_type"];
+          p_status: Database["public"]["Enums"]["order_status"];
+        };
         Returns: Database["public"]["Enums"]["order_status"][];
       };
       place_order: { Args: { p: Json }; Returns: Json };

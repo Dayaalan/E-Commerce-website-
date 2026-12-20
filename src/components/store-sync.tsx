@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useCart } from "@/stores/cart";
 import { useCompare, useRecent, useWishlist } from "@/stores/lists";
+import { usePlanner } from "@/stores/planner";
 import { useHydrationFlag } from "@/stores/hydration";
 import { saveCart, syncCartOnLogin } from "@/lib/actions/cart";
 import { saveWishlist, syncWishlistOnLogin } from "@/lib/actions/wishlist";
@@ -24,6 +25,7 @@ export function StoreSync() {
       useWishlist.persist.rehydrate(),
       useCompare.persist.rehydrate(),
       useRecent.persist.rehydrate(),
+      usePlanner.persist.rehydrate(),
     ]).then(() => useHydrationFlag.setState({ hydrated: true }));
 
     if (!getPublicSupabaseEnv()) return;

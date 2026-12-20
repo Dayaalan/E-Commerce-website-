@@ -18,6 +18,11 @@ export function SiteFooter() {
             <br />
             <a className="font-medium text-ink hover:text-primary" href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a>
           </address>
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            <li><Link href="/stores#book" className="font-medium text-primary hover:underline">Book a store visit</Link></li>
+            <li><Link href="/room-planner" className="font-medium text-primary hover:underline">Room planner</Link></li>
+            <li><Link href="/account/appliances" className="font-medium text-primary hover:underline">My appliances</Link></li>
+          </ul>
         </div>
         {departments.map((d) => (
           <nav key={d.id} aria-label={d.name}>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { adminSession } from "@/lib/auth";
 import { formatINR } from "@/lib/money";
-import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, statusTone, type OrderStatus } from "@/lib/order-status";
+import { ORDER_STATUS_LABEL, paymentLabel, statusTone, type OrderStatus } from "@/lib/order-status";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
 
   let query = supabase
     .from("orders")
-    .select("id, order_number, status, payment_method, payment_status, total_paise, created_at, delivery_date, shipping_address, order_items(count)", { count: "exact" })
+    .select("id, order_number, status, payment_method, payment_status, fulfilment, total_paise, created_at, delivery_date, shipping_address, order_items(count)", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (filter.statuses) query = query.in("status", filter.statuses);
@@ -107,12 +107,12 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
                   </td>
                   <td className="px-4 py-3">
                     {a?.fullName}
-                    <span className="block text-xs text-muted">{a?.city}</span>
+                    <span className="block text-xs text-muted">{o.fulfilment === "store_pickup" ? "Store pickup" : a?.city}</span>
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge>
                   </td>
-                  <td className="px-4 py-3 text-muted">{PAYMENT_STATUS_LABEL[o.payment_status]}</td>
+                  <td className="px-4 py-3 text-muted">{paymentLabel(o.payment_status, o.fulfilment)}</td>
                   <td className="px-4 py-3 text-right font-medium tabular">{formatINR(Number(o.total_paise))}</td>
                 </tr>
               );

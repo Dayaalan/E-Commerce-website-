@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, ShieldCheck, Store } from "lucide-react";
+import Link from "next/link";
+import { CalendarCheck, LayoutGrid, MessageCircle, ShieldCheck, Store } from "lucide-react";
 import { AddToCartButton } from "@/components/shop/add-to-cart-button";
 import { WishlistButton } from "@/components/shop/wishlist-button";
 import { CompareButton } from "@/components/shop/compare-button";
@@ -12,13 +13,25 @@ import { StockStatus } from "./stock-status";
 import { DeliveryCheck } from "./delivery-check";
 import { whatsappUrl } from "@/config/shop";
 import { cn } from "@/lib/utils";
+import { pickupReadyAt } from "@/lib/pickup";
+import { useHydrated } from "@/stores/hydration";
+
+const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/** "Ready today by 2:30 pm", computed on the device so it is never stale in a cached page. */
+function PickupWhen() {
+  const hydrated = useHydrated();
+  if (!hydrated) return <>Pick up at the store</>;
+  const { at, sameDay } = pickupReadyAt(new Date());
+  return <>{sameDay ? "Pick up today" : "Pick up tomorrow"} from {time.format(at)}</>;
+}
 
 function warrantyLabel(months: number) {
   if (months % 12 === 0) return `${months / 12} year${months === 12 ? "" : "s"}`;
   return `${months} months`;
 }
 
-export function BuyBox({ product }: { product: ProductDetail }) {
+export function BuyBox({ product, plannable = false }: { product: ProductDetail; plannable?: boolean }) {
   const [variantId, setVariantId] = useState(product.variants[0]!.id);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0]!;
   const pickup = variant.storeStock.filter((s) => s.quantity > 0);
@@ -82,13 +95,29 @@ export function BuyBox({ product }: { product: ProductDetail }) {
           <Store className="size-5 shrink-0 text-primary" aria-hidden="true" />
           {pickup.length > 0 ? (
             <span>
-              <strong className="font-semibold text-ink">Pick up today</strong>{" "}
+              <strong className="font-semibold text-ink">
+                <PickupWhen />
+              </strong>{" "}
               <span className="text-muted">at {pickup.map((s) => `${s.storeName} (${s.quantity} in store)`).join(", ")}</span>
             </span>
           ) : (
             <span className="text-muted">Not on display in store right now. We can deliver it from our warehouse.</span>
           )}
         </li>
+        <li className="flex gap-3">
+          <CalendarCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          <Link href={`/stores?product=${product.slug}#book`} className="font-medium text-primary hover:underline">
+            Book a visit to see it in person
+          </Link>
+        </li>
+        {plannable && (
+          <li className="flex gap-3">
+            <LayoutGrid className="size-5 shrink-0 text-primary" aria-hidden="true" />
+            <Link href={`/room-planner?add=${product.slug}`} className="font-medium text-primary hover:underline">
+              Plan it in your room
+            </Link>
+          </li>
+        )}
       </ul>
     </div>
   );

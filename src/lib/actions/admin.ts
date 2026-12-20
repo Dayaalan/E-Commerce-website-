@@ -332,3 +332,24 @@ export async function createBrand(name: string): Promise<AdminResult> {
   if (error) return { ok: false, message: error.code === "23505" ? "That brand already exists" : "Couldn't add the brand" };
   return { ok: true, id: data.id, message: "Brand added" };
 }
+
+export async function setVisitHandled(id: string, handled: boolean): Promise<AdminResult> {
+  const { supabase } = await adminSession();
+  if (!uuid.safeParse(id).success) return { ok: false, message: "Unknown visit" };
+  const { error } = await supabase.from("store_visits").update({ handled_at: handled ? new Date().toISOString() : null }).eq("id", id);
+  if (error) return { ok: false, message: "Couldn't update the visit." };
+  revalidatePath("/admin/visits");
+  return { ok: true };
+}
+
+const SERVICE_STATUSES = ["open", "scheduled", "in_progress", "resolved", "cancelled"] as const;
+
+export async function setServiceStatus(id: string, status: string): Promise<AdminResult> {
+  const { supabase } = await adminSession();
+  const s = z.enum(SERVICE_STATUSES).safeParse(status);
+  if (!uuid.safeParse(id).success || !s.success) return { ok: false, message: "Unknown request" };
+  const { error } = await supabase.from("service_requests").update({ status: s.data }).eq("id", id);
+  if (error) return { ok: false, message: "Couldn't update the request." };
+  revalidatePath("/admin/service");
+  return { ok: true };
+}

@@ -6,7 +6,7 @@ import { adminSession } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatINR } from "@/lib/money";
 import { formatDeliveryDate } from "@/lib/delivery";
-import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, RETURN_STATUS_LABEL, isCancellable, statusTone, type OrderStatus } from "@/lib/order-status";
+import { ORDER_STATUS_LABEL, paymentLabel, RETURN_STATUS_LABEL, isCancellable, statusTone, type OrderStatus } from "@/lib/order-status";
 import { retryRefund, updateReturn } from "@/lib/actions/admin";
 import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/admin/action-button";
@@ -32,14 +32,14 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
   const { data: o } = await supabase
     .from("orders")
     .select(
-      "*, order_items(id, product_id, product_name, variant_name, sku, unit_price_paise, quantity, line_total_paise, discount_paise, returns(id, status, reason, created_at)), order_events(id, status, note, created_at)",
+      "*, stores(name), order_items(id, product_id, product_name, variant_name, sku, unit_price_paise, quantity, line_total_paise, discount_paise, returns(id, status, reason, created_at)), order_events(id, status, note, created_at)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!o) notFound();
 
   const [{ data: next }, customer] = await Promise.all([
-    supabase.rpc("order_next_statuses", { p_status: o.status }),
+    supabase.rpc("order_next_statuses", { p_status: o.status, p_fulfilment: o.fulfilment }),
     createAdminClient().auth.admin.getUserById(o.user_id).then((r) => r.data.user?.email ?? null, () => null),
   ]);
   const a = o.shipping_address as { fullName: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; pincode: string } | null;
@@ -58,7 +58,7 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge variant={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge>
-          <Badge variant="outline">{PAYMENT_STATUS_LABEL[o.payment_status]}</Badge>
+          <Badge variant="outline">{paymentLabel(o.payment_status, o.fulfilment)}</Badge>
         </div>
       </div>
 
@@ -174,10 +174,17 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
                 {a.city}, {a.state} {a.pincode}
               </address>
             )}
-            {o.delivery_date && (
+            {o.fulfilment === "store_pickup" ? (
               <p className="mt-3">
-                <span className="text-muted">Delivery:</span> {formatDeliveryDate(o.delivery_date)}, {o.delivery_slot}
+                <span className="text-muted">Store pickup:</span> {o.stores?.name ?? "store"}
+                {o.delivery_date && `, ready ${formatDeliveryDate(o.delivery_date)}`}
               </p>
+            ) : (
+              o.delivery_date && (
+                <p className="mt-3">
+                  <span className="text-muted">Delivery:</span> {formatDeliveryDate(o.delivery_date)}, {o.delivery_slot}
+                </p>
+              )
             )}
             {o.notes && <p className="mt-2 rounded-lg bg-mist p-2">Note: {o.notes}</p>}
           </section>

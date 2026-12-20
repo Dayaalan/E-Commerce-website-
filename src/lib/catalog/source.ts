@@ -1,3 +1,4 @@
+import type { PricePoint } from "@/lib/price-insight";
 import type { Review, Banner, BrowseQuery, BrowseResult, Facets, PincodeInfo, ProductDetail, ProductSummary, VariantInfo } from "./types";
 
 /** Scope used for facet counts: category/department/search only, ignoring other filters. */
@@ -17,4 +18,6 @@ export interface CatalogSource {
   variants(ids: string[]): Promise<VariantInfo[]>;
   /** Published verified-buyer reviews, newest first. */
   reviews(productId: string): Promise<Review[]>;
+  /** Recorded prices per variant (oldest first), for the last ~year. */
+  priceHistory(variantIds: string[]): Promise<Record<string, PricePoint[]>>;
 }

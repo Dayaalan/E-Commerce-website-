@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createRazorpayOrder, getRazorpayConfig } from "@/lib/razorpay";
 import { verifyPaymentSignature } from "@/lib/razorpay-signature";
 import { deliveryDateOptions } from "@/lib/delivery";
+import { pickupReadyAt } from "@/lib/pickup";
 import { cancelAndRefund } from "@/lib/orders";
 import { gstStateCode } from "@/config/gst-states";
 import { shop } from "@/config/shop";
@@ -24,9 +25,19 @@ export interface DeliveryQuote {
   shippingPaise: number;
 }
 
+export interface PickupStore {
+  slug: string;
+  name: string;
+  address: string;
+  hours: string;
+  /** Every item in the cart is on this store's shelf. */
+  available: boolean;
+}
+
 export interface CheckoutQuote {
   cart: CartView;
   delivery: DeliveryQuote | null;
+  pickup: { stores: PickupStore[]; readyAt: string; sameDay: boolean };
   razorpayAvailable: boolean;
   ordersEnabled: boolean;
   codLimitPaise: number;
@@ -55,13 +66,33 @@ async function deliveryFor(pincode: string, hasLargeItem: boolean): Promise<Deli
   };
 }
 
-/** Prices the cart for the chosen address (shipping, dates, payment options). */
-export async function quoteCheckout(rawLines: unknown, rawCoupon: unknown, addressId: string | null): Promise<CheckoutQuote> {
+/** Stores that can hand over every line today (store stock is reserved when the order is placed). */
+async function pickupStores(lines: { variantId: string; quantity: number }[]): Promise<(PickupStore & { id: string })[]> {
+  if (!lines.length || !hasServiceRole()) return [];
+  const supabase = await createClient();
+  const [{ data: stores }, { data: stock }] = await Promise.all([
+    supabase.from("stores").select("id, slug, name, address, hours").eq("is_active", true).eq("same_day_pickup", true),
+    supabase.from("store_stock").select("store_id, variant_id, quantity").in("variant_id", lines.map((l) => l.variantId)),
+  ]);
+  return (stores ?? []).map((st) => ({
+    id: st.id,
+    slug: st.slug,
+    name: st.name,
+    address: st.address,
+    hours: st.hours,
+    available: lines.every((l) => (stock ?? []).some((r) => r.store_id === st.id && r.variant_id === l.variantId && r.quantity >= l.quantity)),
+  }));
+}
+
+/** Prices the cart for the chosen address and fulfilment (shipping, dates, pickup stores, payment options). */
+export async function quoteCheckout(rawLines: unknown, rawCoupon: unknown, addressId: string | null, fulfilment: "delivery" | "store_pickup" = "delivery"): Promise<CheckoutQuote> {
   const user = await getUser();
   let delivery: DeliveryQuote | null = null;
   let shipping = 0;
   const base = await computeCart(rawLines, rawCoupon, user?.id ?? null, 0);
-  if (user && addressId) {
+  const ready = pickupReadyAt(new Date());
+  const stores = (await pickupStores(base.priced.map((l) => ({ variantId: l.variantId, quantity: l.quantity })))).map((st) => ({ slug: st.slug, name: st.name, address: st.address, hours: st.hours, available: st.available }));
+  if (user && addressId && fulfilment === "delivery") {
     const address = await loadAddress(addressId);
     if (address) {
       delivery = await deliveryFor(address.pincode, base.priced.some((l) => l.info.isLargeItem));
@@ -72,6 +103,7 @@ export async function quoteCheckout(rawLines: unknown, rawCoupon: unknown, addre
   return {
     cart,
     delivery,
+    pickup: { stores, readyAt: ready.at.toISOString(), sameDay: ready.sameDay },
     razorpayAvailable: getRazorpayConfig() !== null,
     ordersEnabled: hasServiceRole(),
     codLimitPaise: COD_LIMIT_PAISE,
@@ -95,6 +127,8 @@ const ERRORS: [RegExp, string, boolean?][] = [
   [/coupon_used/, "You've already used this coupon."],
   [/coupon_unavailable/, "This coupon can no longer be applied."],
   [/empty_cart/, "Your cart is empty."],
+  [/insufficient_store_stock/, "The store just sold one of your items. Choose home delivery or another store.", true],
+  [/store_unavailable/, "That store can't take pickup orders right now. Choose home delivery."],
 ];
 
 export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult> {
@@ -107,21 +141,37 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
   const c = parsed.data;
 
   const address = await loadAddress(c.addressId);
-  if (!address) return { ok: false, message: "Choose a delivery address." };
+  if (!address) return { ok: false, message: c.fulfilment === "delivery" ? "Choose a delivery address." : "Choose a billing address." };
 
   const first = await computeCart(c.lines, c.coupon, user.id, 0);
-  const delivery = await deliveryFor(address.pincode, first.priced.some((l) => l.info.isLargeItem));
-  if (!delivery.serviceable) return { ok: false, message: `We don't deliver to ${address.pincode} yet.` };
-  if (!delivery.dates.includes(c.deliveryDate)) return { ok: false, message: "That delivery date is no longer available. Pick another date." };
+  let shippingPaise = 0;
+  let codAvailable = true;
+  let pickupStore: { id: string } | null = null;
+  let deliveryDate = c.deliveryDate ?? null;
+  if (c.fulfilment === "store_pickup") {
+    const stores = await pickupStores(first.priced.map((l) => ({ variantId: l.variantId, quantity: l.quantity })));
+    const store = stores.find((st) => st.slug === c.storeSlug);
+    if (!store) return { ok: false, message: "That store can't take pickup orders right now. Choose home delivery." };
+    if (!store.available) return { ok: false, message: `Not every item is in stock at ${store.name}. Choose home delivery.` };
+    pickupStore = store;
+    // Ready-by day in IST.
+    deliveryDate = new Date(pickupReadyAt(new Date()).at.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  } else {
+    const delivery = await deliveryFor(address.pincode, first.priced.some((l) => l.info.isLargeItem));
+    if (!delivery.serviceable) return { ok: false, message: `We don't deliver to ${address.pincode} yet.` };
+    if (!c.deliveryDate || !delivery.dates.includes(c.deliveryDate)) return { ok: false, message: "That delivery date is no longer available. Pick another date." };
+    shippingPaise = delivery.shippingPaise;
+    codAvailable = delivery.codAvailable;
+  }
 
-  const cart = await computeCart(c.lines, c.coupon, user.id, delivery.shippingPaise);
+  const cart = await computeCart(c.lines, c.coupon, user.id, shippingPaise);
   const { totals, issues, couponError } = cart.view;
   if (issues.length) return { ok: false, message: "Some items in your cart changed. Please review your cart.", cartChanged: true };
   if (c.coupon && couponError) return { ok: false, message: couponError };
   if (cart.priced.length === 0) return { ok: false, message: "Your cart is empty." };
 
   if (c.paymentMethod === "cod") {
-    if (!delivery.codAvailable) return { ok: false, message: "Cash on delivery isn't available for this pincode." };
+    if (!codAvailable) return { ok: false, message: "Cash on delivery isn't available for this pincode." };
     if (totals.totalPaise > COD_LIMIT_PAISE) return { ok: false, message: "Cash on delivery is available for orders up to ₹1,00,000. Please pay online." };
   }
   const rzp = getRazorpayConfig();
@@ -143,10 +193,13 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
     p: {
       user_id: user.id,
       payment_method: c.paymentMethod,
+      fulfilment: c.fulfilment,
+      pickup_store_id: pickupStore?.id ?? null,
       shipping_address: shippingAddress,
-      place_of_supply: gstStateCode(address.state) ?? shop.stateCode,
-      delivery_date: c.deliveryDate,
-      delivery_slot: c.slot,
+      // Goods handed over at the store are supplied in the shop's state.
+      place_of_supply: pickupStore ? shop.stateCode : (gstStateCode(address.state) ?? shop.stateCode),
+      delivery_date: deliveryDate,
+      delivery_slot: pickupStore ? null : c.slot,
       notes: c.notes,
       subtotal_paise: totals.subtotalPaise,
       discount_paise: totals.discountPaise,

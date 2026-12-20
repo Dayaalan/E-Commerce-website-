@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { shop, whatsappUrl } from "@/config/shop";
+import { VisitForm } from "@/components/stores/visit-form";
 
 export const metadata: Metadata = {
   title: "Visit our showroom",
@@ -47,6 +49,16 @@ export default function StoresPage() {
               <MapPin /> Open in Google Maps
             </a>
           </Button>
+        </div>
+      </section>
+
+      <section id="book" className="mt-10 max-w-2xl scroll-mt-24" aria-labelledby="book-h">
+        <h2 id="book-h" className="text-2xl font-semibold">Book a visit</h2>
+        <p className="mt-1 text-muted">Pick a time and we&apos;ll have the product ready and a person free to help you. No obligation to buy.</p>
+        <div className="mt-5">
+          <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-mist" aria-hidden="true" />}>
+            <VisitForm />
+          </Suspense>
         </div>
       </section>
     </div>

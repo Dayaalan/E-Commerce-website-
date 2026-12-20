@@ -155,7 +155,7 @@ export const bannerFormSchema = z.object({
 });
 export type BannerFormInput = z.input<typeof bannerFormSchema>;
 
-export const ORDER_ADMIN_STATUSES = ["packed", "shipped", "out_for_delivery", "delivered", "returned"] as const;
+export const ORDER_ADMIN_STATUSES = ["packed", "shipped", "out_for_delivery", "delivered", "ready_for_pickup", "picked_up", "returned"] as const;
 export const orderStatusUpdateSchema = z.object({
   orderId: z.uuid(),
   status: z.enum(ORDER_ADMIN_STATUSES),
