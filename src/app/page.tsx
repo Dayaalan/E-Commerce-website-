@@ -6,6 +6,8 @@ import { ProductGrid } from "@/components/product/product-grid";
 import { categoriesFor, departments } from "@/config/categories";
 import { shop, whatsappUrl } from "@/config/shop";
 import { getBanners, getFeaturedProducts } from "@/lib/catalog";
+import { HeroVisual } from "@/components/home/hero-visual";
+import { ScrollReveal } from "@/components/home/scroll-reveal";
 
 const promises = [
   { icon: BadgeIndianRupee, title: "Honest prices", body: "Full price upfront, GST included. No fake discounts." },
@@ -19,7 +21,8 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-mist">
+      <ScrollReveal />
+      <section className="relative overflow-hidden bg-mist pb-6 sm:pb-8">
         <div aria-hidden="true" className="pointer-events-none absolute -top-40 -right-40 size-[36rem] rounded-full bg-primary/10 blur-3xl" />
         <div className="container-page relative grid gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:items-center">
           <div>
@@ -39,20 +42,24 @@ export default async function HomePage() {
               </Button>
             </div>
           </div>
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
-            {promises.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="rounded-2xl border bg-surface p-5 shadow-card">
-                <Icon className="size-6 text-primary" aria-hidden="true" />
-                <p className="mt-3 font-semibold text-ink">{title}</p>
-                <p className="mt-1 text-sm leading-6 text-muted">{body}</p>
-              </li>
-            ))}
-          </ul>
+          <HeroVisual />
         </div>
       </section>
 
+      <section className="container-page -mt-6 relative sm:-mt-8" aria-label="Why shop with us">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {promises.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="rounded-2xl border bg-surface p-5 shadow-card">
+              <Icon className="size-6 text-primary" aria-hidden="true" />
+              <p className="mt-3 font-semibold text-ink">{title}</p>
+              <p className="mt-1 text-sm leading-6 text-muted">{body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {featured.length > 0 && (
-        <section className="container-page py-14 sm:py-16" aria-labelledby="featured-heading">
+        <section className="container-page py-14 sm:py-16" aria-labelledby="featured-heading" data-reveal>
           <div className="mb-8 flex items-end justify-between gap-4">
             <div>
               <h2 id="featured-heading" className="text-2xl font-bold sm:text-3xl">Popular right now</h2>
@@ -65,7 +72,7 @@ export default async function HomePage() {
       )}
 
       {banners.length > 0 && (
-        <section className="container-page" aria-label="Offers and collections">
+        <section className="container-page" aria-label="Offers and collections" data-reveal>
           <ul className="grid gap-5 md:grid-cols-2">
             {banners.slice(0, 2).map((b) => (
               <li key={b.id} className="group relative overflow-hidden rounded-2xl border bg-mist">
@@ -83,7 +90,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="container-page py-14 sm:py-16" aria-labelledby="departments-heading">
+      <section className="container-page py-14 sm:py-16" aria-labelledby="departments-heading" data-reveal>
         <h2 id="departments-heading" className="text-2xl font-bold sm:text-3xl">Shop by department</h2>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {departments.map((d) => (
@@ -106,7 +113,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-primary-deep text-white" aria-labelledby="visit-heading">
+      <section className="bg-primary-deep text-white" aria-labelledby="visit-heading" data-reveal>
         <div className="container-page flex flex-col gap-6 py-12 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 id="visit-heading" className="text-2xl font-bold text-white">See it in person</h2>

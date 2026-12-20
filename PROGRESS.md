@@ -39,7 +39,10 @@
 - [x] 67 unit tests, DB admin checks; full admin flow tested on local Supabase
 
 ## Phase 6: 3D and motion
-- [ ] Hero scene, 360 viewer, scroll reveals, tilt, add-to-cart, transitions
+- [x] Home hero: lazy 3D showroom (desktop + WebGL only, loads when idle, static with reduced motion)
+- [x] Product page "3D view": simplified model built from the real W × H × D, drag/buttons to rotate, dimension lines; three.js loads only when opened
+- [x] GSAP scroll reveals (home only), card tilt, fly-to-cart animation, CSS page-enter transition; all off with reduced motion
+- [x] 74 unit tests; checked in a real browser (desktop, mobile, reduced motion)
 
 ## Phase 7: Differentiators
 - [ ] AR, will-it-fit, running cost, room builder, WhatsApp/store visit, in-store stock, My Appliances, honest pricing

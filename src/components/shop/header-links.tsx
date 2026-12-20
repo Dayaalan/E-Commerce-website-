@@ -34,7 +34,7 @@ export function CartLink() {
   const count = useCart(cartCount);
   const n = hydrated ? count : 0;
   return (
-    <Link href="/cart" className={iconLink} aria-label={n ? `Cart, ${n} items` : "Cart"}>
+    <Link href="/cart" data-cart-target className={iconLink} aria-label={n ? `Cart, ${n} items` : "Cart"}>
       <ShoppingBag className="size-5" aria-hidden="true" />
       <CountBadge count={n} />
     </Link>
