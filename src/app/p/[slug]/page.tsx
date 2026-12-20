@@ -15,6 +15,9 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { Badge } from "@/components/ui/badge";
 import { RecentlyViewed, RecordView } from "@/components/shop/recently-viewed";
 
+// Pages read params before streaming; navigations may block briefly (statically generated for known slugs).
+export const instant = false;
+
 export async function generateStaticParams() {
   const slugs = await getProductSlugs();
   return slugs.map((slug) => ({ slug }));
