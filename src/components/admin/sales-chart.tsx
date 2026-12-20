@@ -18,7 +18,7 @@ export function SalesChart({ series }: { series: SalesPoint[] }) {
   const H = 180;
   const gap = 2;
   const barW = Math.max(2, W / series.length - gap);
-  const ticks = [0, 0.5, 1].map((t) => Math.round(max * t));
+  const ticks = [...new Set([0, 0.5, 1].map((t) => Math.round(max * t)))];
   const active = hover === null ? null : series[hover];
 
   return (

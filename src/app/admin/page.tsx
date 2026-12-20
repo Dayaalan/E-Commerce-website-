@@ -5,6 +5,9 @@ import { formatINR } from "@/lib/money";
 import { SalesChart, type SalesPoint } from "@/components/admin/sales-chart";
 import { cn } from "@/lib/utils";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Dashboard" };
 
 interface Dashboard {

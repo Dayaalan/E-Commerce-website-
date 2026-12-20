@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Orders" };
 
 const FILTERS: { key: string; label: string; statuses?: OrderStatus[] }[] = [

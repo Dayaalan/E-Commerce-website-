@@ -5,6 +5,9 @@ import { setReviewPublished } from "@/lib/actions/admin";
 import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/admin/action-button";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Reviews" };
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
