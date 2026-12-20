@@ -33,7 +33,10 @@
 - [x] 58 unit tests, DB order checks; full flow tested on local Supabase (`supabase start`): magic link, COD order, invoice, cancel, webhook replay, review, return
 
 ## Phase 5: Admin
-- [ ] Products, stock, orders, coupons, banners, sales dashboard
+- [x] `/admin` (server-side `requireAdmin`, noindex): sales dashboard (7/30/90 days, vs previous period, daily chart + table, best sellers, low stock, to-do alerts)
+- [x] Orders: filters, search, status changes checked in the DB (`admin_set_order_status`), cancel + refund, return approve/pickup/refund
+- [x] Products: create/edit with variants, specs, GST/HSN, new brand, photos in Supabase Storage; stock editor; coupons; banners; review hide/show
+- [x] 67 unit tests, DB admin checks; full admin flow tested on local Supabase
 
 ## Phase 6: 3D and motion
 - [ ] Hero scene, 360 viewer, scroll reveals, tilt, add-to-cart, transitions

@@ -33,18 +33,15 @@ async function AccountContent() {
   await connection(); // always per-request, even when Supabase env is missing at build time
   const user = await requireUser("/account");
   const supabase = await createClient();
-  const [{ data: profile }, { data: rows }, { data: orders }] = await Promise.all([
+  const [{ data: profile }, { data: rows }, { data: orders }, { data: isAdmin }] = await Promise.all([
     supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
     supabase
       .from("addresses")
       .select("id, label, full_name, phone, line1, line2, landmark, city, state, pincode, is_default")
       .order("is_default", { ascending: false })
       .order("created_at"),
-    supabase
-      .from("orders")
-      .select("id, order_number, status, total_paise, created_at, order_items(count)")
-      .order("created_at", { ascending: false })
-      .limit(20),
+    supabase.from("orders").select("id, order_number, status, total_paise, created_at, order_items(count)").order("created_at", { ascending: false }).limit(20),
+    supabase.rpc("is_admin"),
   ]);
   const addresses: Address[] = (rows ?? []).map((r) => ({
     id: r.id,
@@ -67,11 +64,18 @@ async function AccountContent() {
           <h1 className="text-3xl font-bold">Your account</h1>
           <p className="mt-1 text-muted">{user.email}</p>
         </div>
-        <form action={signOut}>
-          <Button type="submit" variant="secondary">
-            <LogOut aria-hidden /> Sign out
-          </Button>
-        </form>
+        <div className="flex flex-wrap gap-2">
+          {isAdmin === true && (
+            <Button asChild>
+              <Link href="/admin">Shop admin</Link>
+            </Button>
+          )}
+          <form action={signOut}>
+            <Button type="submit" variant="secondary">
+              <LogOut aria-hidden /> Sign out
+            </Button>
+          </form>
+        </div>
       </div>
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section aria-labelledby="profile-heading" className="h-fit rounded-2xl border border-border bg-surface p-6">
@@ -109,7 +113,10 @@ async function AccountContent() {
           </ul>
         ) : (
           <p className="mt-4 rounded-2xl border border-dashed border-border-strong p-8 text-center text-muted">
-            No orders yet. <Link href="/" className="font-medium text-primary hover:underline">Start shopping</Link>
+            No orders yet.{" "}
+            <Link href="/" className="font-medium text-primary hover:underline">
+              Start shopping
+            </Link>
           </p>
         )}
       </section>

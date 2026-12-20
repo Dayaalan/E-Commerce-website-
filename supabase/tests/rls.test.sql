@@ -259,4 +259,44 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- Admin (phase 5): dashboard and status transitions are admin-only and validated
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000002', false);
+do $$ begin
+  perform public.admin_dashboard(30);
+  raise exception 'buyer read dashboard';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  perform public.admin_set_order_status((select id from public.orders where status = 'confirmed' limit 1), 'packed');
+  raise exception 'buyer changed status';
+exception when insufficient_privilege then null;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000003', false);
+do $$
+declare
+  d jsonb := public.admin_dashboard(7);
+  oid uuid := (select id from public.orders where status = 'confirmed' and payment_method = 'cod' limit 1);
+begin
+  if jsonb_array_length(d -> 'series') <> 7 then raise exception 'series length %', jsonb_array_length(d -> 'series'); end if;
+  if (d ->> 'orders')::int < 1 then raise exception 'dashboard orders'; end if;
+  begin
+    perform public.admin_set_order_status(oid, 'delivered');
+    raise exception 'skipped steps allowed';
+  exception when raise_exception then
+    if sqlerrm not like 'invalid_transition:%' then raise; end if;
+  end;
+  perform public.admin_set_order_status(oid, 'packed', 'Packed at showroom');
+  perform public.admin_set_order_status(oid, 'shipped');
+  perform public.admin_set_order_status(oid, 'delivered');
+  if (select payment_status from public.orders where id = oid) <> 'paid' then raise exception 'cod not marked paid'; end if;
+  if (select delivered_at from public.orders where id = oid) is null then raise exception 'delivered_at not set'; end if;
+  if not exists (select 1 from public.order_events where order_id = oid and note = 'Packed at showroom') then raise exception 'note not logged'; end if;
+end $$;
+-- Admin manages catalog, coupons and banners through RLS
+update public.product_variants set stock = stock + 1 where sku = 'FRL-SOLO190';
+insert into public.coupons (code, description, type, value) values ('ADMIN10', 'Test', 'percent', 10);
+update public.banners set is_active = false where true;
+reset role;
+
 do $$ begin raise notice 'ALL DB CHECKS PASSED'; end $$;
