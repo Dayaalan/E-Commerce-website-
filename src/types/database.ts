@@ -1220,6 +1220,11 @@ export type Database = {
       };
     };
     Functions: {
+      admin_dashboard: { Args: { p_days?: number }; Returns: Json };
+      admin_set_order_status: {
+        Args: { p_note?: string; p_order_id: string; p_status: Database["public"]["Enums"]["order_status"] };
+        Returns: undefined;
+      };
       assign_invoice_number: { Args: { p_order_id: string }; Returns: undefined };
       browse_products: { Args: { p: Json }; Returns: Json };
       cancel_order: { Args: { p_order_id: string; p_reason: string }; Returns: Json };
@@ -1234,6 +1239,10 @@ export type Database = {
       increment_stock: { Args: { items: Json }; Returns: undefined };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_refunded: { Args: { p_order_id: string }; Returns: undefined };
+      order_next_statuses: {
+        Args: { p_status: Database["public"]["Enums"]["order_status"] };
+        Returns: Database["public"]["Enums"]["order_status"][];
+      };
       place_order: { Args: { p: Json }; Returns: Json };
       search_products: {
         Args: { max_results?: number; q: string };

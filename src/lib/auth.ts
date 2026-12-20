@@ -32,3 +32,9 @@ export async function requireAdmin(): Promise<SessionUser> {
   if (data !== true) redirect("/");
   return user;
 }
+
+/** Admin page/action guard + the admin's own RLS client (admin policies apply). */
+export async function adminSession() {
+  const user = await requireAdmin();
+  return { user, supabase: await createClient() };
+}

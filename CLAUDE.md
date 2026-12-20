@@ -35,6 +35,7 @@ Shop details live in `src/config/shop.ts` (placeholders until the owner fills th
 - Auth: `getUser()` / `requireUser()` / `requireAdmin()` from `@/lib/auth` (inside `<Suspense>`). Mutations are server actions in `src/lib/actions/`.
 - Cart/wishlist/compare stores are in `src/stores/` (persist with `skipHydration`, rehydrated by `<StoreSync/>`). Never trust client prices: price via `priceCart()`.
 - Orders: only via `place_order` / `confirm_payment` / `cancel_order` RPCs (service role, `src/lib/actions/checkout.ts`, `src/lib/orders.ts`). Cart, checkout and orders price through `computeCart()` (`src/lib/cart-pricing.ts`).
+- Admin: pages under `src/app/admin` (gate in layout). Server actions in `src/lib/actions/admin.ts` start with `adminSession()` and call `updateTag(CATALOG_TAG)` after catalog writes. Order status only via `admin_set_order_status`.
 - Local full-stack testing: `pnpm exec supabase start` (Docker) applies migrations + seed; magic-link emails land in Mailpit at http://127.0.0.1:54324.
 - Next.js 16 renamed middleware to `src/proxy.ts`. Check `node_modules/next/dist/docs/` before using unfamiliar APIs.
 
