@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Check, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/stores/cart";
+import { flyToCart } from "@/components/motion/fly-to-cart";
 
 export function AddToCartButton({ variantId, stock, disabled }: { variantId: string; stock: number; disabled?: boolean }) {
   const add = useCart((s) => s.add);
@@ -19,13 +20,14 @@ export function AddToCartButton({ variantId, stock, disabled }: { variantId: str
         size="lg"
         className="w-full"
         disabled={disabled || soldOut || atLimit}
-        onClick={() => {
+        onClick={(e) => {
           add(variantId, 1, stock);
+          flyToCart(e.currentTarget);
           setJustAdded(true);
           window.setTimeout(() => setJustAdded(false), 2500);
         }}
       >
-        {justAdded ? <Check /> : <ShoppingBag />}
+        {justAdded ? <Check className="animate-[bump_400ms_var(--ease-out)]" /> : <ShoppingBag />}
         {soldOut ? "Sold out" : justAdded ? "Added to cart" : atLimit ? "Max in cart" : "Add to cart"}
       </Button>
       <p aria-live="polite" className="min-h-5 text-center text-sm">

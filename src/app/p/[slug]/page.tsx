@@ -7,6 +7,7 @@ import { getDepartment } from "@/config/categories";
 import { shop } from "@/config/shop";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Gallery } from "@/components/product/gallery";
+import { modelKindFor, modelSize } from "@/lib/model3d";
 import { BuyBox } from "@/components/product/buy-box";
 import { SpecTable } from "@/components/product/spec-table";
 import { Rating } from "@/components/product/rating";
@@ -42,6 +43,9 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const department = getDepartment(product.department)!;
   const prices = product.variants.map((v) => v.pricePaise / 100);
   const inStock = product.variants.some((v) => v.stock > 0);
+  const kind = modelKindFor(product.categorySlug, product.name);
+  const size = modelSize(product);
+  const model = kind && size ? { kind, size } : null;
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -54,13 +58,13 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
       />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
-        <Gallery images={product.images} name={product.name} />
+        <Gallery images={product.images} name={product.name} model={model} />
         <div>
           <p className="text-sm font-semibold tracking-wide text-primary uppercase">{product.brandName}</p>
           <h1 className="mt-1 text-2xl leading-tight font-bold sm:text-3xl">{product.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Rating value={product.ratingAvg} count={product.ratingCount} />
-            {product.has360 && <Badge variant="primary">360° view available</Badge>}
+            {model && <Badge variant="primary">3D view available</Badge>}
           </div>
           {product.isDemo && (
             <p className="mt-4 flex items-start gap-2 rounded-lg bg-mist p-3 text-sm text-muted">
