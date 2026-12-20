@@ -12,6 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/admin/action-button";
 import { CancelControl, StatusControl } from "./controls";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Order" };
 
 const dateTime = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });

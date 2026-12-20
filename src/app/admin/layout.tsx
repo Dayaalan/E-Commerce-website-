@@ -5,6 +5,9 @@ import { requireAdmin } from "@/lib/auth";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Admin pages are per-request (session + live data); navigations may block.
+export const instant = false;
+
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false, follow: false } };
 
 async function AdminGate({ children }: { children: React.ReactNode }) {

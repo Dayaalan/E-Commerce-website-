@@ -7,6 +7,9 @@ import { ActionButton } from "@/components/admin/action-button";
 import { toLocalInput } from "@/components/admin/datetime";
 import { CouponForm } from "./coupon-form";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Coupons" };
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 

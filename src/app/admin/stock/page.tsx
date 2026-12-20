@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StockEditor } from "./stock-editor";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Stock" };
 
 export default async function AdminStock({ searchParams }: PageProps<"/admin/stock">) {

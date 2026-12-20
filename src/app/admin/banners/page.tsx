@@ -5,6 +5,9 @@ import { ActionButton } from "@/components/admin/action-button";
 import { toLocalInput } from "@/components/admin/datetime";
 import { BannerForm } from "./banner-form";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Banners" };
 
 export default async function AdminBanners() {

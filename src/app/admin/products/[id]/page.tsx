@@ -8,6 +8,9 @@ import type { ProductFormInput } from "@/lib/validation/admin";
 import { ProductForm } from "./product-form";
 import { ProductImages } from "./product-images";
 
+// Per-request admin page (session + live data): navigations may block.
+export const instant = false;
+
 export const metadata = { title: "Edit product" };
 
 export default async function AdminProduct({ params }: PageProps<"/admin/products/[id]">) {
