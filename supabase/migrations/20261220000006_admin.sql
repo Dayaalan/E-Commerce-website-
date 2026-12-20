@@ -118,6 +118,9 @@ begin
     insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
       values ('product-images', 'product-images', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
       on conflict (id) do nothing;
+    execute $p$drop policy if exists "product images: public read" on storage.objects$p$;
+    execute $p$drop policy if exists "product images: admin write" on storage.objects$p$;
+    execute $p$drop policy if exists "product images: admin delete" on storage.objects$p$;
     execute $p$create policy "product images: public read" on storage.objects for select to anon, authenticated
       using (bucket_id = 'product-images')$p$;
     execute $p$create policy "product images: admin write" on storage.objects for insert to authenticated

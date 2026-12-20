@@ -9,6 +9,9 @@ import { BrowseView } from "@/components/catalog/browse-view";
 import { ProductGridSkeleton } from "@/components/product/product-grid";
 import { parseBrowseParams } from "@/lib/validation/browse";
 
+// Pages read params before streaming; navigations may block briefly (statically generated for known slugs).
+export const instant = false;
+
 export function generateStaticParams() {
   return departments.map((d) => ({ department: d.id }));
 }
