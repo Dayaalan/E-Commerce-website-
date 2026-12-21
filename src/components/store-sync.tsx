@@ -7,7 +7,6 @@ import { usePlanner } from "@/stores/planner";
 import { useHydrationFlag } from "@/stores/hydration";
 import { saveCart, syncCartOnLogin } from "@/lib/actions/cart";
 import { saveWishlist, syncWishlistOnLogin } from "@/lib/actions/wishlist";
-import { createClient } from "@/lib/supabase/client";
 import { getPublicSupabaseEnv } from "@/lib/env";
 
 /**
@@ -29,7 +28,6 @@ export function StoreSync() {
     ]).then(() => useHydrationFlag.setState({ hydrated: true }));
 
     if (!getPublicSupabaseEnv()) return;
-    const supabase = createClient();
 
     const onUser = async (id: string) => {
       if (userId.current === id) return;
@@ -48,17 +46,27 @@ export function StoreSync() {
       applyingServer.current = false;
     };
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        // Defer: Supabase recommends not awaiting other calls inside this callback.
-        setTimeout(() => void onUser(session.user.id), 0);
-      } else if (event === "SIGNED_OUT") {
-        userId.current = null;
-        useCart.getState().clear();
-        useWishlist.getState().clear();
-      }
+    // The Supabase browser client (~65 KB) loads after the page is interactive, not with it.
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (cancelled) return;
+      const { data: sub } = createClient().auth.onAuthStateChange((event, session) => {
+        if (session?.user) {
+          // Defer: Supabase recommends not awaiting other calls inside this callback.
+          setTimeout(() => void onUser(session.user.id), 0);
+        } else if (event === "SIGNED_OUT") {
+          userId.current = null;
+          useCart.getState().clear();
+          useWishlist.getState().clear();
+        }
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   // Mirror local changes to the account (debounced) while signed in.

@@ -52,4 +52,8 @@
 - [x] Migration `20261220000007_differentiators.sql`; 99 unit tests, DB checks; full flow tested on local Supabase (visit, pickup order, admin steps, service request)
 
 ## Phase 8: Quality and launch
-- [ ] Playwright checkout, perf, a11y, SEO (metadata, JSON-LD, sitemap), README, deployment
+- [x] Playwright (`e2e/`, desktop + mobile, 44 tests): storefront, SEO, axe accessibility on 8 key pages, and with local Supabase the COD checkout + invoice + cancel, store pickup, visit booking
+- [x] SEO: sitemap, robots, web manifest, generated share images (site + every product), LocalBusiness / WebSite / Product / Breadcrumb JSON-LD, canonical links
+- [x] Accessibility: axe clean (WCAG 2.1 AA); Lighthouse accessibility, best practices and SEO 100 on home, category and product pages
+- [x] Performance: no animation library on listing pages (CSS tilt, Web Animations fly-to-cart), Supabase browser client loads after the page, image preload for the first products
+- [x] README with local setup, tests and a free deployment guide; GitHub Actions CI and a Supabase keep-alive workflow

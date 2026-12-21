@@ -8,6 +8,8 @@ import { shop, whatsappUrl } from "@/config/shop";
 import { getBanners, getFeaturedProducts } from "@/lib/catalog";
 import { HeroVisual } from "@/components/home/hero-visual";
 import { ScrollReveal } from "@/components/home/scroll-reveal";
+import { JsonLd } from "@/components/seo/json-ld";
+import { localBusinessJsonLd } from "@/lib/seo/local-business";
 
 const promises = [
   { icon: BadgeIndianRupee, title: "Honest prices", body: "Full price upfront, GST included. No fake discounts." },
@@ -21,12 +23,22 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={localBusinessJsonLd()} />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: shop.name,
+          url: shop.siteUrl,
+          potentialAction: { "@type": "SearchAction", target: `${shop.siteUrl}/search?q={search_term_string}`, "query-input": "required name=search_term_string" },
+        }}
+      />
       <ScrollReveal />
       <section className="relative overflow-hidden bg-mist pb-6 sm:pb-8">
         <div aria-hidden="true" className="pointer-events-none absolute -top-40 -right-40 size-[36rem] rounded-full bg-primary/10 blur-3xl" />
         <div className="container-page relative grid gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:items-center">
           <div>
-            <p className="text-sm font-semibold tracking-wide text-primary">{shop.name}, {shop.city}</p>
+            <p className="text-sm font-semibold tracking-wide text-primary-deep">{shop.name}, {shop.city}</p>
             <h1 className="mt-3 text-4xl leading-[1.08] font-bold sm:text-5xl lg:text-6xl">
               Everything your home needs, <span className="text-primary-deep">delivered and installed.</span>
             </h1>
