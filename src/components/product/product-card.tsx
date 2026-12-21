@@ -22,7 +22,8 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
               fill
               sizes="(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw"
               className="object-contain p-4 transition-transform duration-500 ease-(--ease-out) group-hover:scale-[1.03]"
-              priority={priority}
+              preload={priority}
+              loading={priority ? "eager" : "lazy"}
             />
           ) : null}
           <WishlistButton productId={product.id} productName={product.name} className="absolute top-3 right-3 z-10" />

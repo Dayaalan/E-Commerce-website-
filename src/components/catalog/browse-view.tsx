@@ -34,6 +34,7 @@ export async function BrowseView({ query, basePath, showSize = false }: { query:
         </div>
       </aside>
       <section aria-label="Products" className="min-w-0">
+        <h2 className="sr-only">Products</h2>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted" aria-live="polite">
             {result.total === 0 ? "No products" : `Showing ${from} to ${to} of ${result.total} products`}

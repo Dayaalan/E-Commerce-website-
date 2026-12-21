@@ -1,0 +1,25 @@
+name: Keep Supabase awake
+
+# Supabase pauses free projects after a week without database activity.
+# This reads one public row twice a week. It needs two repository secrets:
+# SUPABASE_URL and SUPABASE_ANON_KEY (the public anon key, not the service role key).
+on:
+  schedule:
+    - cron: "17 3 * * 1,4" # Mondays and Thursdays, 08:47 IST
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read one store row
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Secrets not set; skipping."
+            exit 0
+          fi
+          curl -fsS "$SUPABASE_URL/rest/v1/stores?select=slug&limit=1" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY"

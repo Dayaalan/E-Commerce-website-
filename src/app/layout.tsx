@@ -21,6 +21,7 @@ export const metadata: Metadata = {
   description: shop.tagline,
   applicationName: shop.name,
   openGraph: { type: "website", siteName: shop.name, locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
 };
 

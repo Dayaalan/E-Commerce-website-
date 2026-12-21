@@ -32,12 +32,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
-  const image = product.images[0];
   return {
     title: product.name,
     description: product.summary,
     alternates: { canonical: `/p/${product.slug}` },
-    openGraph: { title: product.name, description: product.summary, images: image ? [{ url: image.url, alt: image.alt }] : [] },
+    // Share image comes from ./opengraph-image.tsx (product art is SVG, which share previews ignore).
+    openGraph: { title: product.name, description: product.summary, type: "website" },
   };
 }
 

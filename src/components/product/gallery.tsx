@@ -37,7 +37,7 @@ export function Gallery({ images, name, model }: { images: ProductImage[]; name:
             </p>
           )
         ) : current ? (
-          <Image src={current.url} alt={current.alt} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain p-6 sm:p-10" />
+          <Image src={current.url} alt={current.alt} fill preload loading="eager" sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain p-6 sm:p-10" />
         ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">

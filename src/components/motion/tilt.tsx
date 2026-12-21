@@ -1,34 +1,29 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-
 const MAX_DEG = 4;
-const spring = { stiffness: 220, damping: 22, mass: 0.6 };
 
-/** Subtle 3D tilt towards a mouse pointer. Off for touch, pens and reduced motion. */
+/**
+ * Subtle 3D tilt towards a mouse pointer. Plain CSS transform with a transition (no animation
+ * library, so listing pages stay light). Off for touch, pens and reduced motion.
+ */
 export function Tilt({ children, className }: { children: React.ReactNode; className?: string }) {
-  const reduce = useReducedMotion();
-  const rx = useSpring(useMotionValue(0), spring);
-  const ry = useSpring(useMotionValue(0), spring);
-  if (reduce) return <div className={className}>{children}</div>;
   return (
-    <motion.div
-      className={className}
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+    <div
+      className={`${className ?? ""} transition-transform duration-300 ease-out motion-reduce:transform-none!`}
+      style={{ transform: "perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))" }}
       onPointerMove={(e) => {
         if (e.pointerType !== "mouse") return;
-        const r = e.currentTarget.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        ry.set(px * MAX_DEG * 2);
-        rx.set(-py * MAX_DEG * 2);
+        const el = e.currentTarget;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--tilt-y", `${((e.clientX - r.left) / r.width - 0.5) * MAX_DEG * 2}deg`);
+        el.style.setProperty("--tilt-x", `${-((e.clientY - r.top) / r.height - 0.5) * MAX_DEG * 2}deg`);
       }}
-      onPointerLeave={() => {
-        rx.set(0);
-        ry.set(0);
+      onPointerLeave={(e) => {
+        e.currentTarget.style.setProperty("--tilt-x", "0deg");
+        e.currentTarget.style.setProperty("--tilt-y", "0deg");
       }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

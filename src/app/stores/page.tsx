@@ -5,6 +5,8 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { shop, whatsappUrl } from "@/config/shop";
 import { VisitForm } from "@/components/stores/visit-form";
+import { JsonLd } from "@/components/seo/json-ld";
+import { localBusinessJsonLd } from "@/lib/seo/local-business";
 
 export const metadata: Metadata = {
   title: "Visit our showroom",
@@ -17,6 +19,7 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURICompo
 export default function StoresPage() {
   return (
     <div className="container-page py-8 sm:py-10">
+      <JsonLd data={localBusinessJsonLd()} />
       <Breadcrumbs items={[{ label: "Visit a store" }]} />
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Visit our showroom</h1>
       <p className="mt-2 max-w-2xl text-muted">
