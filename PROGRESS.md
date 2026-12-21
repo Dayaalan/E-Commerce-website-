@@ -57,3 +57,6 @@
 - [x] Accessibility: axe clean (WCAG 2.1 AA); Lighthouse accessibility, best practices and SEO 100 on home, category and product pages
 - [x] Performance: no animation library on listing pages (CSS tilt, Web Animations fly-to-cart), Supabase browser client loads after the page, image preload for the first products
 - [x] README with local setup, tests and a free deployment guide; GitHub Actions CI and a Supabase keep-alive workflow
+
+## Follow-ups
+- [x] 2026-12-21 speed: background cart/wishlist sync, cart pricing and product cards moved from server actions to route handlers (no longer delay navigation); account sync once per tab; parallel DB writes; `pnpm preview` script

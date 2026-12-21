@@ -41,8 +41,10 @@ You need Node.js 20.9+ and pnpm (`npm install -g pnpm`).
 ```bash
 pnpm install
 cp .env.example .env.local     # then fill in the keys (see below)
-pnpm dev                       # http://localhost:3000
+pnpm dev                       # http://localhost:3000 (for editing code)
 ```
+
+`pnpm dev` compiles each page the first time you open it, so it feels slow (several seconds per new page). To use the site at real speed, run `pnpm preview` instead (it builds, then starts the fast production server on http://localhost:3000).
 
 If `.env.local` has no Supabase keys, the site still runs on a built-in demo catalog. Sign-in, checkout and admin then stay switched off.
 
