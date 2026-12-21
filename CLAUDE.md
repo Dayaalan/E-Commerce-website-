@@ -32,8 +32,8 @@ Shop details live in `src/config/shop.ts` (placeholders until the owner fills th
 - Sample data is flagged `is_demo = true`. Never invent customer reviews.
 - Catalog reads only via `@/lib/catalog` (cached, `CATALOG_TAG`); it falls back to the demo catalog when Supabase env is missing.
 - Browse/filter params: parse with `parseBrowseParams`, serialise with `browseQueryToParams` (`@/lib/validation/browse`).
-- Auth: `getUser()` / `requireUser()` / `requireAdmin()` from `@/lib/auth` (inside `<Suspense>`). Mutations are server actions in `src/lib/actions/`.
-- Cart/wishlist/compare stores are in `src/stores/` (persist with `skipHydration`, rehydrated by `<StoreSync/>`). Never trust client prices: price via `priceCart()`.
+- Auth: `getUser()` / `requireUser()` / `requireAdmin()` from `@/lib/auth` (inside `<Suspense>`). User-triggered mutations are server actions in `src/lib/actions/`. Background calls that run on page load (cart/wishlist sync `/api/me/*`, cart pricing `/api/cart/price`, product cards `/api/products/summaries`) are route handlers, never server actions: actions share the router queue and delay navigation. JSON POST handlers check `isSameOriginJson()` (`@/lib/http`).
+- Cart/wishlist/compare stores are in `src/stores/` (persist with `skipHydration`, rehydrated by `<StoreSync/>`). Never trust client prices: the cart is priced by `/api/cart/price` (`computeCart()`).
 - Orders: only via `place_order` / `confirm_payment` / `cancel_order` RPCs (service role, `src/lib/actions/checkout.ts`, `src/lib/orders.ts`). Cart, checkout and orders price through `computeCart()` (`src/lib/cart-pricing.ts`).
 - Admin: pages under `src/app/admin` (gate in layout). Server actions in `src/lib/actions/admin.ts` start with `adminSession()` and call `updateTag(CATALOG_TAG)` after catalog writes. Order status only via `admin_set_order_status`.
 - 3D: procedural models in `src/components/three/` from `@/lib/model3d` (`modelKindFor`, `modelSize`). Load three.js only via `next/dynamic` with `ssr:false`; check `supportsWebGL()`. Never in cart/checkout.
@@ -58,7 +58,7 @@ e2e/                Playwright (storefront, SEO, axe a11y; checkout when local S
 ```
 
 ## Commands
-- `pnpm dev` / `pnpm build` / `pnpm start`
+- `pnpm dev` / `pnpm build` / `pnpm start` / `pnpm preview` (build + start: use this to judge speed; dev compiles pages on first visit)
 - `pnpm typecheck` / `pnpm lint` / `pnpm test`
 - `pnpm check` runs typecheck, lint, test (run `pnpm build` after)
 - `pnpm build && pnpm test:e2e` runs Playwright against the build (axe must stay at zero violations)

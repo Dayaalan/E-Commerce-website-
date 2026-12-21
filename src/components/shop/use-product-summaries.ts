@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getProductSummaries } from "@/lib/actions/catalog";
 import type { ProductSummary } from "@/lib/catalog/types";
 
 /** Loads product cards for a list of ids (in that order). `null` while loading. */
@@ -12,7 +11,10 @@ export function useProductSummaries(ids: string[], enabled = true) {
     if (!enabled) return;
     let cancelled = false;
     const list = key ? key.split(",") : [];
-    (list.length ? getProductSummaries(list) : Promise.resolve([])).then((items) => {
+    const load = list.length
+      ? fetch(`/api/products/summaries?ids=${list.map(encodeURIComponent).join(",")}`).then((r) => (r.ok ? (r.json() as Promise<ProductSummary[]>) : []))
+      : Promise.resolve([]);
+    load.catch(() => [] as ProductSummary[]).then((items) => {
       if (!cancelled) setState({ key, items });
     });
     return () => {

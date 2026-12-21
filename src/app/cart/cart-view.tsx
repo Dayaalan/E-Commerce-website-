@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { AlertTriangle, Heart, ShoppingBag, Tag, Trash2, X } from "lucide-react";
-import { priceCart, type CartView as CartData } from "@/lib/actions/cart";
+import type { CartView as CartData } from "@/lib/cart-pricing";
+import { postJson } from "@/lib/api-client";
 import { useCart } from "@/stores/cart";
 import { useWishlist } from "@/stores/lists";
 import { useHydrated } from "@/stores/hydration";
@@ -34,7 +35,8 @@ export function CartView() {
   useEffect(() => {
     if (!hydrated) return;
     startTransition(async () => {
-      const result = await priceCart(JSON.parse(key), coupon ?? undefined);
+      const result = await postJson<CartData>("/api/cart/price", { lines: JSON.parse(key), coupon: coupon ?? undefined }).catch(() => null);
+      if (!result) return;
       setData(result);
       // Keep the device cart consistent with what the server can sell.
       const current = useCart.getState().lines;
