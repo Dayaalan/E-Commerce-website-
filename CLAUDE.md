@@ -38,6 +38,8 @@ Shop details live in `src/config/shop.ts` (placeholders until the owner fills th
 - Admin: pages under `src/app/admin` (gate in layout). Server actions in `src/lib/actions/admin.ts` start with `adminSession()` and call `updateTag(CATALOG_TAG)` after catalog writes. Order status only via `admin_set_order_status`.
 - 3D: procedural models in `src/components/three/` from `@/lib/model3d` (`modelKindFor`, `modelSize`). Load three.js only via `next/dynamic` with `ssr:false`; check `supportsWebGL()`. Never in cart/checkout.
 - Motion: `Tilt`, `flyToCart` in `src/components/motion/`; GSAP only in `src/components/home/scroll-reveal.tsx`. Always honour reduced motion.
+- Store pickup goes through `place_order` (`fulfilment`, `pickup_store_id`); tracking steps via `trackingSteps(fulfilment)`; payment labels via `paymentLabel()`. Price history is written only by the `price_history` DB trigger.
+- `<model-viewer>`: import `@google/model-viewer/dist/model-viewer.min.js` (bundled three) only inside `ar-dialog.tsx`.
 - Local full-stack testing: `pnpm exec supabase start` (Docker) applies migrations + seed; magic-link emails land in Mailpit at http://127.0.0.1:54324.
 - Next.js 16 renamed middleware to `src/proxy.ts`. Check `node_modules/next/dist/docs/` before using unfamiliar APIs.
 

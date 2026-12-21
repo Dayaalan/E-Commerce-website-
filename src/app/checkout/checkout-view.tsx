@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, Banknote, CreditCard, Plus, ShoppingBag } from "lucide-react";
+import { AlertTriangle, Banknote, CreditCard, Plus, ShoppingBag, Store, Truck } from "lucide-react";
 import { quoteCheckout, placeOrder, verifyPayment, type CheckoutQuote, type PlaceOrderResult } from "@/lib/actions/checkout";
 import { useCart } from "@/stores/cart";
 import { useHydrated } from "@/stores/hydration";
@@ -53,6 +53,8 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
   const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<DeliverySlot>(DELIVERY_SLOTS[0]);
   const [method, setMethod] = useState<"razorpay" | "cod" | null>(null);
+  const [fulfilment, setFulfilment] = useState<"delivery" | "store_pickup">("delivery");
+  const [storeSlug, setStoreSlug] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,14 +68,16 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
   useEffect(() => {
     if (!hydrated) return;
     startPricing(async () => {
-      const q = await quoteCheckout(JSON.parse(key), coupon, addressId);
+      const q = await quoteCheckout(JSON.parse(key), coupon, addressId, fulfilment);
       setQuote(q);
       const dates = q.delivery?.dates ?? [];
       setDate((d) => (d && dates.includes(d) ? d : (dates[0] ?? null)));
-      const codOk = Boolean(q.delivery?.codAvailable) && q.cart.totals.totalPaise <= q.codLimitPaise;
+      const open = q.pickup.stores.filter((st) => st.available);
+      setStoreSlug((cur) => (cur && open.some((st) => st.slug === cur) ? cur : (open[0]?.slug ?? null)));
+      const codOk = (fulfilment === "store_pickup" || Boolean(q.delivery?.codAvailable)) && q.cart.totals.totalPaise <= q.codLimitPaise;
       setMethod((m) => (m === "cod" && !codOk ? null : m) ?? (q.razorpayAvailable ? "razorpay" : codOk ? "cod" : null));
     });
-  }, [hydrated, key, coupon, addressId, version]);
+  }, [hydrated, key, coupon, addressId, version, fulfilment]);
 
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -103,9 +107,18 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
 
   const { cart, delivery } = quote;
   const t = cart.totals;
-  const codOk = Boolean(delivery?.codAvailable) && t.totalPaise <= quote.codLimitPaise;
+  const pickup = fulfilment === "store_pickup";
+  const codOk = (pickup || Boolean(delivery?.codAvailable)) && t.totalPaise <= quote.codLimitPaise;
+  const anyPickup = quote.pickup.stores.some((st) => st.available);
+  const readyLabel = `${quote.pickup.sameDay ? "today" : "tomorrow"} from ${new Date(quote.pickup.readyAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}`;
   const canPlace =
-    quote.ordersEnabled && !!addressId && !!delivery?.serviceable && !!date && !!method && cart.issues.length === 0 && !pricing && !placing;
+    quote.ordersEnabled &&
+    !!addressId &&
+    (pickup ? !!storeSlug : !!delivery?.serviceable && !!date) &&
+    !!method &&
+    cart.issues.length === 0 &&
+    !pricing &&
+    !placing;
 
   const finish = (orderId: string) => {
     useCart.getState().replace([]);
@@ -147,8 +160,18 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
   const submit = () =>
     startPlacing(async () => {
       setError(null);
-      if (!addressId || !date || !method) return;
-      const res = await placeOrder({ lines, coupon, addressId, deliveryDate: date, slot, paymentMethod: method, notes });
+      if (!addressId || !method || (pickup ? !storeSlug : !date)) return;
+      const res = await placeOrder({
+        lines,
+        coupon,
+        addressId,
+        fulfilment,
+        storeSlug: pickup ? storeSlug : null,
+        deliveryDate: pickup ? null : date,
+        slot: pickup ? null : slot,
+        paymentMethod: method,
+        notes,
+      });
       if (!res.ok) {
         setError(res.message);
         if (res.cartChanged) setVersion((v) => v + 1);
@@ -161,11 +184,56 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_24rem] lg:items-start">
       <div className="space-y-6">
+        {/* How to receive it */}
+        <section aria-labelledby="co-how" className="rounded-2xl border border-border p-5 sm:p-6">
+          <h2 id="co-how" className="text-lg font-semibold">
+            How would you like it?
+          </h2>
+          <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
+            <legend className="sr-only">Delivery or store pickup</legend>
+            <label className={radioCard}>
+              <input type="radio" name="fulfilment" className="mt-1 size-4 accent-primary" checked={!pickup} onChange={() => setFulfilment("delivery")} />
+              <span className="text-sm">
+                <span className="flex items-center gap-2 font-semibold">
+                  <Truck className="size-4" aria-hidden="true" /> Home delivery
+                </span>
+                <span className="text-muted">Delivered and installed by our team.</span>
+              </span>
+            </label>
+            <label className={radioCard}>
+              <input type="radio" name="fulfilment" className="mt-1 size-4 accent-primary" disabled={!anyPickup} checked={pickup} onChange={() => setFulfilment("store_pickup")} />
+              <span className="text-sm">
+                <span className="flex items-center gap-2 font-semibold">
+                  <Store className="size-4" aria-hidden="true" /> Pick up at the store
+                </span>
+                <span className="text-muted">{anyPickup ? `Free. Ready ${readyLabel}.` : "Not every item is on a store shelf right now."}</span>
+              </span>
+            </label>
+          </fieldset>
+          {pickup && (
+            <fieldset className="mt-4 grid gap-3">
+              <legend className="mb-2 text-sm font-medium">Store</legend>
+              {quote.pickup.stores.map((st) => (
+                <label key={st.slug} className={radioCard}>
+                  <input type="radio" name="store" className="mt-1 size-4 accent-primary" disabled={!st.available} checked={storeSlug === st.slug} onChange={() => setStoreSlug(st.slug)} />
+                  <span className="text-sm leading-6">
+                    <span className="font-semibold">{st.name}</span>
+                    <br />
+                    {st.address}
+                    <br />
+                    <span className="text-muted">{st.available ? `${st.hours}. We hold your order for 3 days.` : "Some items aren't in stock here."}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </section>
+
         {/* 1. Address */}
         <section aria-labelledby="co-address" className="rounded-2xl border border-border p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 id="co-address" className="text-lg font-semibold">
-              1. Delivery address
+              {pickup ? "Billing address (for your GST invoice)" : "Delivery address"}
             </h2>
             {!adding && addresses.length < 10 && (
               <Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
@@ -202,7 +270,7 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
               ))}
             </fieldset>
           )}
-          {delivery && !delivery.serviceable && (
+          {!pickup && delivery && !delivery.serviceable && (
             <p role="alert" className="mt-4 flex gap-2 rounded-lg bg-warning/10 p-3 text-sm text-ink">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
               We don&apos;t deliver to this pincode yet. Choose another address or visit our showroom.
@@ -211,45 +279,47 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
         </section>
 
         {/* 2. Delivery slot */}
-        <section aria-labelledby="co-slot" className="rounded-2xl border border-border p-5 sm:p-6">
-          <h2 id="co-slot" className="text-lg font-semibold">
-            2. Delivery date and time
-          </h2>
-          {delivery?.serviceable ? (
-            <>
-              <fieldset className="mt-4">
-                <legend className="mb-2 text-sm font-medium">Date{delivery.area ? ` (delivering to ${delivery.area})` : ""}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {delivery.dates.map((d) => (
-                    <label key={d} className={cn(radioCard, "px-4 py-2.5 text-sm font-medium")}>
-                      <input type="radio" name="date" className="sr-only" checked={date === d} onChange={() => setDate(d)} />
-                      {formatDeliveryDate(d)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="mt-4">
-                <legend className="mb-2 text-sm font-medium">Time slot</legend>
-                <div className="flex flex-wrap gap-2">
-                  {DELIVERY_SLOTS.map((s) => (
-                    <label key={s} className={cn(radioCard, "px-4 py-2.5 text-sm font-medium")}>
-                      <input type="radio" name="slot" className="sr-only" checked={slot === s} onChange={() => setSlot(s)} />
-                      {s}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <p className="mt-3 text-xs text-muted">We call before we arrive. Large items include free installation.</p>
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-muted">Choose a delivery address to see available dates.</p>
-          )}
-        </section>
+        {!pickup && (
+          <section aria-labelledby="co-slot" className="rounded-2xl border border-border p-5 sm:p-6">
+            <h2 id="co-slot" className="text-lg font-semibold">
+              Delivery date and time
+            </h2>
+            {delivery?.serviceable ? (
+              <>
+                <fieldset className="mt-4">
+                  <legend className="mb-2 text-sm font-medium">Date{delivery.area ? ` (delivering to ${delivery.area})` : ""}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {delivery.dates.map((d) => (
+                      <label key={d} className={cn(radioCard, "px-4 py-2.5 text-sm font-medium")}>
+                        <input type="radio" name="date" className="sr-only" checked={date === d} onChange={() => setDate(d)} />
+                        {formatDeliveryDate(d)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="mt-4">
+                  <legend className="mb-2 text-sm font-medium">Time slot</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {DELIVERY_SLOTS.map((s) => (
+                      <label key={s} className={cn(radioCard, "px-4 py-2.5 text-sm font-medium")}>
+                        <input type="radio" name="slot" className="sr-only" checked={slot === s} onChange={() => setSlot(s)} />
+                        {s}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <p className="mt-3 text-xs text-muted">We call before we arrive. Large items include free installation.</p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Choose a delivery address to see available dates.</p>
+            )}
+          </section>
+        )}
 
         {/* 3. Payment */}
         <section aria-labelledby="co-pay" className="rounded-2xl border border-border p-5 sm:p-6">
           <h2 id="co-pay" className="text-lg font-semibold">
-            3. Payment
+            Payment
           </h2>
           <fieldset className="mt-4 grid gap-3">
             <legend className="sr-only">Choose how to pay</legend>
@@ -268,11 +338,13 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
               <input type="radio" name="pay" className="mt-1 size-4 accent-primary" disabled={!codOk} checked={method === "cod"} onChange={() => setMethod("cod")} />
               <span className="text-sm">
                 <span className="flex items-center gap-2 font-semibold">
-                  <Banknote className="size-4" aria-hidden="true" /> Cash on delivery
+                  <Banknote className="size-4" aria-hidden="true" /> {pickup ? "Pay at the store" : "Cash on delivery"}
                 </span>
                 <span className="text-muted">
                   {codOk
-                    ? "Pay by cash or UPI when your order arrives."
+                    ? pickup
+                      ? "Pay by cash, card or UPI when you collect."
+                      : "Pay by cash or UPI when your order arrives."
                     : delivery && !delivery.codAvailable
                       ? "Not available for this pincode."
                       : `Available for orders up to ${formatINR(quote.codLimitPaise)}.`}
@@ -281,7 +353,7 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
             </label>
           </fieldset>
           <label htmlFor="co-notes" className="mt-4 block text-sm font-medium">
-            Delivery notes (optional)
+            {pickup ? "Notes for the store (optional)" : "Delivery notes (optional)"}
           </label>
           <textarea
             id="co-notes"
@@ -326,7 +398,7 @@ export function CheckoutView({ addresses, email }: { addresses: Address[]; email
             </div>
           )}
           <div className="flex justify-between">
-            <dt className="text-muted">Delivery</dt>
+            <dt className="text-muted">{fulfilment === "store_pickup" ? "Store pickup" : "Delivery"}</dt>
             <dd>{t.shippingPaise ? formatINR(t.shippingPaise) : "Free"}</dd>
           </div>
           <div className="flex justify-between border-t pt-3 text-base font-bold">

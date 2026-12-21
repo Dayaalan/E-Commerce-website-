@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Boxes, Image as ImageIcon, MessageSquareText, Package, ShoppingCart, TicketPercent } from "lucide-react";
+import { BarChart3, Boxes, CalendarCheck, Image as ImageIcon, MessageSquareText, Package, ShoppingCart, TicketPercent, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const ADMIN_LINKS = [
@@ -13,6 +13,8 @@ export const ADMIN_LINKS = [
   { href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
   { href: "/admin/banners", label: "Banners", icon: ImageIcon },
   { href: "/admin/reviews", label: "Reviews", icon: MessageSquareText },
+  { href: "/admin/visits", label: "Store visits", icon: CalendarCheck },
+  { href: "/admin/service", label: "Service", icon: Wrench },
 ] as const;
 
 export function AdminNav({ static: isStatic = false }: { static?: boolean }) {

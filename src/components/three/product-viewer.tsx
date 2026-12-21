@@ -4,10 +4,21 @@ import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Bounds, ContactShadows, Html, Line, OrbitControls } from "@react-three/drei";
 import { Box3, Vector3, type Group } from "three";
-import { Pause, Play, RotateCcw, RotateCw, Ruler } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Pause, Play, RotateCcw, RotateCw, Ruler, Smartphone } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { ProductModel } from "./product-model";
-import type { ModelKind, ModelSize } from "@/lib/model3d";
+import { formatSizeCm, type ModelKind, type ModelSize } from "@/lib/model3d";
+import { Button } from "@/components/ui/button";
+
+const ArDialog = dynamic(() => import("./ar-dialog"), { ssr: false });
+
+/** The model as a binary glTF blob URL, for AR. */
+async function exportGlb(object: Group): Promise<string> {
+  const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
+  const result = await new GLTFExporter().parseAsync(object, { binary: true });
+  return URL.createObjectURL(new Blob([result as ArrayBuffer], { type: "model/gltf-binary" }));
+}
 import { cn } from "@/lib/utils";
 
 const cm = (m: number) => `${Math.round(m * 1000) / 10} cm`;
@@ -69,6 +80,21 @@ export default function ProductViewer({ kind, size, name }: { kind: ModelKind; s
   const [showDims, setShowDims] = useState(true);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const model = useRef<Group>(null);
+  const [glb, setGlb] = useState<string | null>(null);
+  const [arOpen, setArOpen] = useState(false);
+  const [arBusy, setArBusy] = useState(false);
+
+  const openAr = async () => {
+    if (!model.current) return;
+    setArBusy(true);
+    try {
+      const url = glb ?? (await exportGlb(model.current));
+      setGlb(url);
+      setArOpen(true);
+    } finally {
+      setArBusy(false);
+    }
+  };
 
   const rotateBy = (deg: number) => {
     const c = controls.current;
@@ -113,6 +139,10 @@ export default function ProductViewer({ kind, size, name }: { kind: ModelKind; s
           <Ruler className="size-4" aria-hidden="true" />
         </ControlButton>
       </div>
+      <Button size="sm" variant="secondary" className="absolute top-3 right-3 shadow-card" onClick={openAr} disabled={arBusy}>
+        <Smartphone /> {arBusy ? "Preparing..." : "View in your room"}
+      </Button>
+      {arOpen && glb && <ArDialog glbUrl={glb} name={name} sizeLabel={formatSizeCm(size)} onClose={() => setArOpen(false)} />}
       <p className="sr-only">
         Simplified 3D model of {name}. Use the buttons to rotate it or show its dimensions.
       </p>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth";
 import { addressSchema, profileSchema, type AddressInput } from "@/lib/validation/account";
+import { serviceRequestSchema, type ServiceRequestInput } from "@/lib/validation/service";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 export type SaveAddressResult = { ok: true; id: string } | { ok: false; message: string };
@@ -91,5 +92,23 @@ export async function setDefaultAddress(id: string): Promise<ActionResult> {
   const { error } = await s.supabase.from("addresses").update({ is_default: true }).eq("id", id);
   if (error) return fail("Couldn't update the default address.");
   revalidatePath("/account");
+  return { ok: true };
+}
+
+/** Raise a repair or installation request for something the customer bought (RLS checks ownership). */
+export async function requestService(input: ServiceRequestInput): Promise<ActionResult> {
+  const s = await session();
+  if (!s) return fail("Please sign in again.");
+  const parsed = serviceRequestSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the details");
+  const { orderItemId, issue, preferredDate } = parsed.data;
+  const { error } = await s.supabase.from("service_requests").insert({
+    user_id: s.user.id,
+    order_item_id: orderItemId,
+    issue,
+    preferred_date: preferredDate || null,
+  });
+  if (error) return fail("Couldn't send the request. Please try again or WhatsApp us.");
+  revalidatePath("/account/appliances");
   return { ok: true };
 }

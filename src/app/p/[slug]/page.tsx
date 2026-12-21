@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check, Info } from "lucide-react";
-import { getProduct, getProductSlugs, getRelatedProducts, getReviews } from "@/lib/catalog";
+import { getProduct, getProductSlugs, getRelatedProducts, getReviews, getPriceHistory } from "@/lib/catalog";
 import { Reviews } from "@/components/product/reviews";
 import { getDepartment } from "@/config/categories";
 import { shop } from "@/config/shop";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Gallery } from "@/components/product/gallery";
 import { modelKindFor, modelSize } from "@/lib/model3d";
+import { FitChecker } from "@/components/product/fit-checker";
+import { RunningCost } from "@/components/product/running-cost";
+import { PriceHistory } from "@/components/product/price-history";
+import { estimateRunningCost } from "@/lib/running-cost";
 import { BuyBox } from "@/components/product/buy-box";
+import { isPlannable } from "@/lib/room";
 import { SpecTable } from "@/components/product/spec-table";
 import { Rating } from "@/components/product/rating";
 import { ProductGrid } from "@/components/product/product-grid";
@@ -39,13 +44,25 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const product = await getProduct((await params).slug);
   if (!product) notFound();
-  const [related, reviews] = await Promise.all([getRelatedProducts(product), getReviews(product.id)]);
+  const [related, reviews, history] = await Promise.all([getRelatedProducts(product), getReviews(product.id), getPriceHistory(product.variants.map((v) => v.id))]);
   const department = getDepartment(product.department)!;
   const prices = product.variants.map((v) => v.pricePaise / 100);
   const inStock = product.variants.some((v) => v.stock > 0);
   const kind = modelKindFor(product.categorySlug, product.name);
   const size = modelSize(product);
   const model = kind && size ? { kind, size } : null;
+  const sizeCm = product.widthCm && product.heightCm && product.depthCm ? { w: product.widthCm, h: product.heightCm, d: product.depthCm } : null;
+  const usesPower = estimateRunningCost({ kind, annualKwh: product.annualKwh, powerWatts: product.powerWatts, hoursPerDay: 1, ratePaise: 100 }) !== null;
+  const firstVariant = product.variants[0]!;
+  const tools = [
+    sizeCm && { id: "fit", title: "Will it fit?", body: <FitChecker size={sizeCm} kind={kind} /> },
+    usesPower && { id: "running-cost", title: "Running cost", body: <RunningCost kind={kind} annualKwh={product.annualKwh} powerWatts={product.powerWatts} stars={product.energyStars} /> },
+    (history[firstVariant.id]?.length ?? 0) > 0 && {
+      id: "price-history",
+      title: "Price history",
+      body: <PriceHistory points={history[firstVariant.id]!} variantName={product.variants.length > 1 ? firstVariant.name : undefined} />,
+    },
+  ].filter((t): t is { id: string; title: string; body: React.ReactElement } => Boolean(t));
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -82,10 +99,24 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             ))}
           </ul>
           <div className="mt-6 border-t pt-6">
-            <BuyBox product={product} />
+            <BuyBox product={product} plannable={isPlannable(product)} />
           </div>
         </div>
       </div>
+
+      {tools.length > 0 && (
+        <section aria-labelledby="before-heading" className="mt-14">
+          <h2 id="before-heading" className="text-xl font-bold">Before you buy</h2>
+          <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {tools.map((t) => (
+              <section key={t.id} aria-labelledby={`${t.id}-heading`} className="rounded-2xl border bg-surface p-5 shadow-card">
+                <h3 id={`${t.id}-heading`} className="mb-3 text-base font-semibold">{t.title}</h3>
+                {t.body}
+              </section>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mt-14 grid gap-10 lg:grid-cols-[1fr_24rem]">
         <section aria-labelledby="specs-heading">

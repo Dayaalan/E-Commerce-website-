@@ -45,7 +45,11 @@
 - [x] 74 unit tests; checked in a real browser (desktop, mobile, reduced motion)
 
 ## Phase 7: Differentiators
-- [ ] AR, will-it-fit, running cost, room builder, WhatsApp/store visit, in-store stock, My Appliances, honest pricing
+- [x] "Before you buy" on product pages: will-it-fit (with clearance and doorway check), running cost from the BEE label or wattage, price history recorded by the database
+- [x] AR "View in your room" (`<model-viewer>`, WebXR / Quick Look) using the procedural model exported as GLB; room planner at `/room-planner` (drag, keyboard, overlap and wall warnings, saved on the device)
+- [x] Same-day store pickup at checkout: reserves shelf stock, free, pay at the store, pickup tracking steps for customer and admin; "Pick up today from 4 pm" in the buy box
+- [x] Store-visit booking on `/stores` with WhatsApp confirm; My Appliances (`/account/appliances`: warranty, invoice, service requests); admin pages for visits and service
+- [x] Migration `20261220000007_differentiators.sql`; 99 unit tests, DB checks; full flow tested on local Supabase (visit, pickup order, admin steps, service request)
 
 ## Phase 8: Quality and launch
 - [ ] Playwright checkout, perf, a11y, SEO (metadata, JSON-LD, sitemap), README, deployment

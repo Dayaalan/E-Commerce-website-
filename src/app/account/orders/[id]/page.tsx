@@ -11,9 +11,9 @@ import { formatINR } from "@/lib/money";
 import { formatDeliveryDate } from "@/lib/delivery";
 import {
   ORDER_STATUS_LABEL,
-  PAYMENT_STATUS_LABEL,
+  paymentLabel,
   RETURN_STATUS_LABEL,
-  TRACKING_STEPS,
+  trackingSteps,
   canRequestReturn,
   isCancellable,
   statusTone,
@@ -64,7 +64,7 @@ async function OrderContent({ params, searchParams }: Pick<PageProps<"/account/o
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, payment_method, payment_status, shipping_address, delivery_date, delivery_slot, subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise, coupon_code, invoice_number, notes, cancel_reason, delivered_at, created_at, order_items(id, product_id, product_name, variant_name, sku, unit_price_paise, quantity, line_total_paise, warranty_months, products(slug)), order_events(id, status, note, created_at)",
+      "id, order_number, status, payment_method, payment_status, shipping_address, fulfilment, stores(name, address, phone, hours), delivery_date, delivery_slot, subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise, coupon_code, invoice_number, notes, cancel_reason, delivered_at, created_at, order_items(id, product_id, product_name, variant_name, sku, unit_price_paise, quantity, line_total_paise, warranty_months, products(slug)), order_events(id, status, note, created_at)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -79,7 +79,9 @@ async function OrderContent({ params, searchParams }: Pick<PageProps<"/account/o
   const reviewed = new Set((reviews ?? []).map((r) => r.product_id));
 
   const address = order.shipping_address as unknown as ShippingAddress | null;
-  const step = trackingIndex(order.status);
+  const pickup = order.fulfilment === "store_pickup";
+  const steps = trackingSteps(order.fulfilment);
+  const step = trackingIndex(order.status, order.fulfilment);
   const delivered = order.status === "delivered" || order.status === "picked_up";
   const now = new Date();
   const events = [...order.order_events].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -92,7 +94,10 @@ async function OrderContent({ params, searchParams }: Pick<PageProps<"/account/o
           <div>
             <p className="font-semibold">Thank you! Your order is confirmed.</p>
             <p className="mt-1 text-sm text-muted">
-              We&apos;ll call you before delivery{order.delivery_date ? ` on ${formatDeliveryDate(order.delivery_date)}` : ""}. You can track it here any time.
+              {pickup
+                ? `We'll message you when it is ready to collect${order.delivery_date ? ` (expected ${formatDeliveryDate(order.delivery_date)})` : ""}. Bring the order number.`
+                : `We'll call you before delivery${order.delivery_date ? ` on ${formatDeliveryDate(order.delivery_date)}` : ""}.`}{" "}
+              You can track it here any time.
             </p>
           </div>
         </div>
@@ -105,14 +110,14 @@ async function OrderContent({ params, searchParams }: Pick<PageProps<"/account/o
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={statusTone(order.status)}>{ORDER_STATUS_LABEL[order.status]}</Badge>
-          <Badge variant="outline">{PAYMENT_STATUS_LABEL[order.payment_status]}</Badge>
+          <Badge variant="outline">{paymentLabel(order.payment_status, order.fulfilment)}</Badge>
         </div>
       </div>
 
       {/* Tracking */}
       {order.status !== "cancelled" && order.status !== "pending_payment" && (
-        <ol aria-label="Order progress" className="mt-8 grid grid-cols-5 gap-1">
-          {TRACKING_STEPS.map((s, i) => {
+        <ol aria-label="Order progress" className={cn("mt-8 grid gap-1", pickup ? "grid-cols-4" : "grid-cols-5")}>
+          {steps.map((s, i) => {
             const done = i <= step;
             return (
               <li key={s} className="flex flex-col items-center text-center" aria-current={i === step ? "step" : undefined}>
@@ -210,14 +215,14 @@ async function OrderContent({ params, searchParams }: Pick<PageProps<"/account/o
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-muted">Delivery</dt>
+                <dt className="text-muted">{pickup ? "Store pickup" : "Delivery"}</dt>
                 <dd>{Number(order.shipping_paise) ? formatINR(Number(order.shipping_paise)) : "Free"}</dd>
               </div>
               <div className="flex justify-between border-t pt-2 text-base font-bold">
                 <dt>Total</dt>
                 <dd className="tabular">{formatINR(Number(order.total_paise))}</dd>
               </div>
-              <p className="text-xs text-muted">Includes {formatINR(Number(order.tax_paise))} GST. {order.payment_method === "cod" ? "Cash on delivery." : "Paid with Razorpay."}</p>
+              <p className="text-xs text-muted">Includes {formatINR(Number(order.tax_paise))} GST. {order.payment_method === "cod" ? (pickup ? "Pay at the store." : "Cash on delivery.") : "Paid with Razorpay."}</p>
             </dl>
             {order.invoice_number && order.status !== "cancelled" && (
               <Button asChild variant="secondary" className="mt-4 w-full">
@@ -228,12 +233,29 @@ async function OrderContent({ params, searchParams }: Pick<PageProps<"/account/o
             )}
           </section>
 
+          {pickup && order.stores && (
+            <section aria-labelledby="pickup-h" className="rounded-2xl border border-border p-5 text-sm">
+              <h2 id="pickup-h" className="font-semibold">
+                Collect from
+              </h2>
+              <p className="mt-2 font-medium">{order.stores.name}</p>
+              <p className="mt-1 leading-6 text-muted">
+                {order.stores.address}
+                <br />
+                {order.stores.hours}
+                <br />
+                {order.stores.phone}
+              </p>
+              {order.delivery_date && <p className="mt-2">Ready from {formatDeliveryDate(order.delivery_date)}. We hold it for 3 days.</p>}
+            </section>
+          )}
+
           {address && (
             <section aria-labelledby="addr-h" className="rounded-2xl border border-border p-5 text-sm">
               <h2 id="addr-h" className="font-semibold">
-                Delivery
+                {pickup ? "Billing address" : "Delivery"}
               </h2>
-              {order.delivery_date && (
+              {!pickup && order.delivery_date && (
                 <p className="mt-2">
                   {formatDeliveryDate(order.delivery_date)}, {order.delivery_slot}
                 </p>

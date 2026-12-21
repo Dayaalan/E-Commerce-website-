@@ -299,4 +299,78 @@ insert into public.coupons (code, description, type, value) values ('ADMIN10', '
 update public.banners set is_active = false where true;
 reset role;
 
+-- Phase 7: price history, store pickup reserves and restores shelf stock, pickup steps
+do $$
+declare
+  vid uuid := (select v.id from public.product_variants v join public.store_stock s on s.variant_id = v.id where s.quantity >= 2 and v.stock >= 2 limit 1);
+  sid uuid := (select store_id from public.store_stock where variant_id = (select v.id from public.product_variants v join public.store_stock s on s.variant_id = v.id where s.quantity >= 2 and v.stock >= 2 limit 1) limit 1);
+  price bigint;
+  shelf int;
+  r jsonb;
+  p jsonb;
+begin
+  select price_paise into price from public.product_variants where id = vid;
+  select quantity into shelf from public.store_stock where store_id = sid and variant_id = vid;
+  if not exists (select 1 from public.price_history where variant_id = vid) then raise exception 'price history not started'; end if;
+  update public.product_variants set price_paise = price_paise + 100 where id = vid;
+  if (select count(*) from public.price_history where variant_id = vid) < 2 then raise exception 'price change not recorded'; end if;
+  update public.product_variants set price_paise = price where id = vid;
+
+  p := jsonb_build_object('user_id', '00000000-0000-4000-a000-000000000002', 'payment_method', 'cod', 'fulfilment', 'store_pickup', 'pickup_store_id', sid,
+    'shipping_address', '{"fullName":"Pickup Test","phone":"9876543210","line1":"1 Main Rd","city":"Thuraiyur","state":"Tamil Nadu","pincode":"621010"}'::jsonb,
+    'place_of_supply', '33', 'subtotal_paise', price * 2, 'discount_paise', 0, 'shipping_paise', 0, 'tax_paise', 0, 'total_paise', price * 2,
+    'items', jsonb_build_array(jsonb_build_object('variant_id', vid, 'quantity', 2, 'unit_price_paise', price)));
+  r := public.place_order(p);
+  if (select quantity from public.store_stock where store_id = sid and variant_id = vid) <> shelf - 2 then raise exception 'shelf stock not reserved'; end if;
+  if (select fulfilment from public.orders where id = (r ->> 'id')::uuid) <> 'store_pickup' then raise exception 'fulfilment not saved'; end if;
+  perform public.cancel_order((r ->> 'id')::uuid, 'test');
+  if (select quantity from public.store_stock where store_id = sid and variant_id = vid) <> shelf then raise exception 'shelf stock not restored'; end if;
+
+  begin
+    perform public.place_order(jsonb_set(p, '{items,0,quantity}', to_jsonb(shelf + 1)) || jsonb_build_object('subtotal_paise', price * (shelf + 1), 'total_paise', price * (shelf + 1)));
+    raise exception 'pickup beyond shelf stock allowed';
+  exception when raise_exception then
+    if sqlerrm not like 'insufficient%' then raise; end if;
+  end;
+  begin
+    perform public.place_order(p || jsonb_build_object('shipping_paise', 5000, 'total_paise', price * 2 + 5000));
+    raise exception 'pickup with delivery charge allowed';
+  exception when raise_exception then
+    if sqlerrm <> 'totals_mismatch' then raise; end if;
+  end;
+  if public.order_next_statuses('packed', 'store_pickup') <> array['ready_for_pickup']::public.order_status[] then raise exception 'pickup steps'; end if;
+  if public.order_next_statuses('packed') <> array['shipped']::public.order_status[] then raise exception 'delivery steps'; end if;
+end $$;
+
+-- Phase 7: anyone can book a future store visit, never a past or pre-handled one; only admins mark handled
+set role anon;
+insert into public.store_visits (store_id, name, phone, visit_at)
+  values ((select id from public.stores where slug = 'thuraiyur'), 'Test Visitor', '9876543210', now() + interval '1 day');
+do $$ begin
+  insert into public.store_visits (store_id, name, phone, visit_at)
+    values ((select id from public.stores where slug = 'thuraiyur'), 'Past Visitor', '9876543210', now() - interval '1 day');
+  raise exception 'anon booked a past visit';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  insert into public.store_visits (store_id, name, phone, visit_at, handled_at)
+    values ((select id from public.stores where slug = 'thuraiyur'), 'Sneaky', '9876543210', now() + interval '1 day', now());
+  raise exception 'anon booked a pre-handled visit';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000002', false);
+do $$ begin
+  if (select count(*) from public.store_visits) <> 0 then raise exception 'buyer can read others visits'; end if;
+  update public.store_visits set handled_at = now();
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000003', false);
+do $$ begin
+  if (select count(*) from public.store_visits where handled_at is not null) <> 0 then raise exception 'buyer marked a visit handled'; end if;
+  update public.store_visits set handled_at = now() where name = 'Test Visitor';
+  if (select count(*) from public.store_visits where handled_at is not null) <> 1 then raise exception 'admin cannot mark visit handled'; end if;
+end $$;
+reset role;
+
 do $$ begin raise notice 'ALL DB CHECKS PASSED'; end $$;

@@ -132,6 +132,9 @@ export const demoSource: CatalogSource = {
   async reviews() {
     return []; // Never invent reviews.
   },
+  async priceHistory() {
+    return {}; // No invented price history either.
+  },
   async banners() {
     return banners.map((b, i) => ({ id: seedUuid(`banner:${i}`), title: b.title, subtitle: b.subtitle, imageUrl: b.image, imageAlt: b.alt, href: b.href, ctaLabel: b.cta }));
   },

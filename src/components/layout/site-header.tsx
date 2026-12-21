@@ -60,6 +60,11 @@ export function SiteHeader() {
             </li>
           ))}
           <li className="ml-auto">
+            <Link href="/room-planner" className="inline-flex h-11 items-center px-3 font-medium text-muted hover:text-primary">
+              Room planner
+            </Link>
+          </li>
+          <li>
             <Link href="/stores" className="inline-flex h-11 items-center px-3 font-medium text-muted hover:text-primary">
               Visit a store
             </Link>

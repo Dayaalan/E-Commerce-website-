@@ -65,6 +65,9 @@ async function AccountContent() {
           <p className="mt-1 text-muted">{user.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary">
+            <Link href="/account/appliances">My appliances</Link>
+          </Button>
           {isAdmin === true && (
             <Button asChild>
               <Link href="/admin">Shop admin</Link>

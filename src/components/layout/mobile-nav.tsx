@@ -42,6 +42,19 @@ export function MobileNav() {
               </ul>
             </div>
           ))}
+          <ul className="border-t pt-3">
+            {[
+              { href: "/room-planner", label: "Room planner" },
+              { href: "/stores#book", label: "Book a store visit" },
+              { href: "/account/appliances", label: "My appliances" },
+            ].map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-lg px-2 text-[0.95rem] font-medium text-primary hover:bg-mist">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
         <div className="border-t px-5 py-4 text-sm text-muted">
           Need help? Call <a className="font-semibold text-primary" href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a>

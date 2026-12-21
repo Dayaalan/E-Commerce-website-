@@ -162,6 +162,22 @@ export function createSupabaseSource(client: Client): CatalogSource {
       if (error) throw new Error(`reviews query failed: ${error.message}`);
       return data.map((r) => ({ id: r.id, rating: r.rating, title: r.title, body: r.body, authorName: r.author_name, createdAt: r.created_at }));
     },
+    async priceHistory(variantIds) {
+      if (!variantIds.length) return {};
+      const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
+      const { data, error } = await client
+        .from("price_history")
+        .select("variant_id, price_paise, mrp_paise, recorded_at")
+        .in("variant_id", variantIds)
+        .gte("recorded_at", since)
+        .order("recorded_at", { ascending: true })
+        .limit(2000);
+      // The table arrives with migration 0007; before that, show no history rather than fail the page.
+      if (error) return {};
+      const out: Record<string, { pricePaise: number; mrpPaise: number | null; recordedAt: string }[]> = {};
+      for (const r of data) (out[r.variant_id] ??= []).push({ pricePaise: Number(r.price_paise), mrpPaise: r.mrp_paise === null ? null : Number(r.mrp_paise), recordedAt: r.recorded_at });
+      return out;
+    },
     async banners() {
       const { data, error } = await client.from("banners").select("*").order("sort_order").limit(6);
       if (error) throw new Error(`banners query failed: ${error.message}`);

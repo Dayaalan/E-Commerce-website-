@@ -25,6 +25,10 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   cod_due: "Pay on delivery",
 };
 
+/** Payment label that knows "pay on delivery" means "pay at the store" for pickup orders. */
+export const paymentLabel = (s: PaymentStatus, fulfilment?: string | null) =>
+  s === "cod_due" && fulfilment === "store_pickup" ? "Pay at the store" : PAYMENT_STATUS_LABEL[s];
+
 export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   requested: "Return requested",
   approved: "Return approved",
@@ -33,13 +37,21 @@ export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   refunded: "Refunded",
 };
 
+export type Fulfilment = "delivery" | "store_pickup";
+
 /** Delivery tracking steps in order. */
 export const TRACKING_STEPS: OrderStatus[] = ["confirmed", "packed", "shipped", "out_for_delivery", "delivered"];
+/** Store pickup tracking steps in order. */
+export const PICKUP_STEPS: OrderStatus[] = ["confirmed", "packed", "ready_for_pickup", "picked_up"];
 
-export function trackingIndex(status: OrderStatus): number {
+export const trackingSteps = (fulfilment: string | null | undefined): OrderStatus[] =>
+  fulfilment === "store_pickup" ? PICKUP_STEPS : TRACKING_STEPS;
+
+export function trackingIndex(status: OrderStatus, fulfilment?: string | null): number {
+  const steps = trackingSteps(fulfilment);
   if (status === "pending_payment") return -1;
-  if (status === "returned") return TRACKING_STEPS.length - 1;
-  return TRACKING_STEPS.indexOf(status);
+  if (status === "returned") return steps.length - 1;
+  return steps.indexOf(status);
 }
 
 export const isCancellable = (s: OrderStatus) => s === "pending_payment" || s === "confirmed" || s === "packed";

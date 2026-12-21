@@ -126,3 +126,11 @@ export async function getVariants(ids: string[]) {
   cacheTag(CATALOG_TAG);
   return source().variants(ids);
 }
+
+/** Price history per variant for honest pricing. Refreshed when the catalog changes. */
+export async function getPriceHistory(variantIds: string[]) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+  return source().priceHistory(variantIds);
+}
